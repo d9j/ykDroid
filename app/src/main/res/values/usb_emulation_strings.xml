@@ -7,7 +7,10 @@
     <string name="usb_emulation_start" translatable="false">Start USB emulation</string>
     <string name="usb_emulation_stop" translatable="false">Stop USB emulation</string>
     <string name="usb_emulation_starting" translatable="false">Starting USB emulation\u2026 Approve root access on your phone if prompted.</string>
-    <string name="usb_emulation_ready" translatable="false">USB emulation started. Waiting for a request from your computer.</string>
+    <string name="usb_emulation_ready" translatable="false">USB FIDO2 hardware key active. Waiting for a request from your computer.</string>
+    <string name="usb_emulation_ready_yubikey" translatable="false">USB YubiKey (FIDO2 + HMAC-SHA1 OTP) active. Waiting for a request from your computer.</string>
+    <string name="usb_emulation_otp_answered" translatable="false">YubiKey HMAC-SHA1 challenge answered over USB.</string>
+    <string name="usb_emulation_android8" translatable="false">Requires Android 8 or newer</string>
     <string name="usb_emulation_host_detected" translatable="false">Your computer is communicating with this security key. Start sign-in or passkey registration on your computer.</string>
     <string name="usb_emulation_waiting_approval" translatable="false">Waiting for your approval.</string>
     <string name="usb_emulation_created" translatable="false">Passkey created. Response sent to your computer.</string>

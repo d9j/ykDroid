@@ -4,8 +4,9 @@ import net.pp3345.ykdroid.fido.CtapAuthenticator;
 
 import java.io.IOException;
 import java.util.Arrays;
-import java.util.LinkedHashSet;
-import java.util.Set;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * CTAP2 USB HID framing, independent of Android and the USB gadget implementation.
@@ -16,7 +17,7 @@ public final class CtapHidTransport implements AutoCloseable {
     public static final int REPORT_SIZE = 64;
     public static final int MAX_MESSAGE_SIZE = CtapAuthenticator.MAX_MESSAGE_SIZE;
     public static final int MAX_RESPONSE_SIZE = MAX_MESSAGE_SIZE + 1;
-    public static final int MAX_CHANNELS = 16;
+    public static final int MAX_CHANNELS = 64;
     public static final long BROADCAST_CHANNEL = 0xffffffffL;
     public static final long FRAGMENT_TIMEOUT_MS = 3000;
     public static final long REQUEST_TIMEOUT_MS = 120000;
@@ -42,7 +43,7 @@ public final class CtapHidTransport implements AutoCloseable {
     private static final int INIT_DATA_SIZE = REPORT_SIZE - 7;
     private static final int CONTINUATION_DATA_SIZE = REPORT_SIZE - 5;
     private final Listener listener;
-    private final Set<Long> channels = new LinkedHashSet<>();
+    private final Map<Long, Long> channels = new LinkedHashMap<>();
     private long nextChannel = 1;
     private long nextTransaction = 1;
     private long sessionChannel;
@@ -123,10 +124,11 @@ public final class CtapHidTransport implements AutoCloseable {
             // Broadcast remains reserved exclusively for INIT.
             if (marker == (CANCEL | 0x80) && channel != BROADCAST_CHANNEL
                     && (active == null || active.transaction.channel != channel)) return;
-            if (channel == 0 || (channel != BROADCAST_CHANNEL && !channels.contains(channel))) {
+            if (channel == 0 || (channel != BROADCAST_CHANNEL && !channels.containsKey(channel))) {
                 error(channel, ERR_INVALID_CHANNEL);
                 return;
             }
+            if (channel != BROADCAST_CHANNEL) channels.put(channel, nowMs);
             if ((marker & 0x80) == 0) {
                 continuation(channel, marker, report, nowMs);
                 return;
@@ -151,7 +153,7 @@ public final class CtapHidTransport implements AutoCloseable {
                 return;
             }
             if (command == INIT) {
-                initialize(channel, length, report);
+                initialize(channel, length, report, nowMs);
                 return;
             }
             if (active != null) {
@@ -287,7 +289,7 @@ public final class CtapHidTransport implements AutoCloseable {
         return nowMs;
     }
 
-    private void initialize(long channel, int length, byte[] report) throws IOException {
+    private void initialize(long channel, int length, byte[] report, long nowMs) throws IOException {
         if (length != 8) {
             error(channel, ERR_INVALID_LEN);
             return;
@@ -298,11 +300,16 @@ public final class CtapHidTransport implements AutoCloseable {
         }
         if (channel == BROADCAST_CHANNEL) {
             if (channels.size() >= MAX_CHANNELS) {
+                evictExpiredChannels(nowMs);
+            }
+            if (channels.size() >= MAX_CHANNELS) {
                 error(channel, ERR_CHANNEL_BUSY);
                 return;
             }
             channel = nextChannel++;
-            channels.add(channel);
+            channels.put(channel, nowMs);
+        } else {
+            channels.put(channel, nowMs);
         }
         long responseChannel = readChannel(report, 0);
         abort();
@@ -310,9 +317,21 @@ public final class CtapHidTransport implements AutoCloseable {
         System.arraycopy(report, 7, response, 0, 8);
         writeChannel(response, 8, channel);
         response[12] = 2; // CTAPHID protocol version.
-        response[13] = 1; // Vendor-defined device version 1.0.0.
+        response[13] = 5; // Firmware version 5.4.3.
+        response[14] = 4;
+        response[15] = 3;
         response[16] = 0x0c; // CBOR + NMSG; no WINK, LOCK or U2F claims.
         send(responseChannel, INIT, response);
+    }
+
+    private void evictExpiredChannels(long nowMs) {
+        Iterator<Map.Entry<Long, Long>> iterator = channels.entrySet().iterator();
+        while (iterator.hasNext()) {
+            Map.Entry<Long, Long> entry = iterator.next();
+            long id = entry.getKey();
+            if (id == sessionChannel || (active != null && active.transaction.channel == id)) continue;
+            if (nowMs - entry.getValue() >= REQUEST_TIMEOUT_MS) iterator.remove();
+        }
     }
 
     private void continuation(long channel, int sequence, byte[] report, long nowMs)

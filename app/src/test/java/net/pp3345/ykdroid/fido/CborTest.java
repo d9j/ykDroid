@@ -45,6 +45,15 @@ public class CborTest {
         assertThrows(IOException.class, () -> Cbor.encode("\ud800"));
     }
 
+    @Test public void lenientDecodeAcceptsUnsortedKeysAndNonminimalIntsWhileRejectingDuplicates() throws Exception {
+        Map<?,?> unsorted = (Map<?,?>) Cbor.decodeLenient(hex("a202000101"), 64, 4, 16);
+        assertEquals(0L, unsorted.get(2L));
+        assertEquals(1L, unsorted.get(1L));
+        assertEquals(23L, Cbor.decodeLenient(hex("1817"), 64, 4, 16));
+        assertThrows(IOException.class, () -> Cbor.decodeLenient(hex("a201010102"), 64, 4, 16));
+        assertThrows(IOException.class, () -> Cbor.decodeLenient(hex("00ff"), 64, 4, 16));
+    }
+
     static byte[] hex(String text) {
         byte[] bytes = new byte[text.length()/2];
         for (int i=0; i<bytes.length; i++) bytes[i]=(byte) Integer.parseInt(text.substring(i*2,i*2+2),16);

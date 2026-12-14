@@ -1,21 +1,29 @@
 apply plugin: 'com.android.application'
 
 android {
-    compileSdkVersion 33
+    compileSdk = 33
     defaultConfig {
-        applicationId "net.pp3345.ykdroid"
-        minSdkVersion 21
-        targetSdkVersion 33
-        versionCode 7
-        versionName "1.3"
+        applicationId = "net.pp3345.ykdroid"
+        minSdk = 21
+        targetSdk = 33
+        versionCode = 7
+        versionName = "1.3"
+    }
+    buildFeatures {
+        buildConfig = true
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled = false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
-    namespace 'net.pp3345.ykdroid'
+    testOptions {
+        unitTests.all {
+            jvmArgs '-XX:+IgnoreUnrecognizedVMOptions', '-XX:+EnableDynamicAgentLoading'
+        }
+    }
+    namespace = 'net.pp3345.ykdroid'
 }
 
 dependencies {
@@ -23,6 +31,6 @@ dependencies {
     implementation 'com.squareup.okhttp3:okhttp:4.12.0'
     implementation 'com.google.zxing:core:3.5.3'
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.mockito:mockito-inline:4.11.0'
+    testImplementation 'org.mockito:mockito-core:5.25.0'
     testImplementation 'com.squareup.okhttp3:mockwebserver:4.12.0'
 }

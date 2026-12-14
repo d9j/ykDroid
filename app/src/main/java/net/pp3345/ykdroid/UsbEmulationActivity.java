@@ -18,26 +18,31 @@ import android.widget.ProgressBar;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
+import net.pp3345.ykdroid.backup.HmacProfile;
 import net.pp3345.ykdroid.fido.CtapAuthenticator;
 import net.pp3345.ykdroid.fido.PasskeyVault;
 import net.pp3345.ykdroid.fido.HardwareCredentialProvider;
 import net.pp3345.ykdroid.fido.usb.CtapHidTransport;
 import net.pp3345.ykdroid.fido.usb.RootUsbGadget;
+import net.pp3345.ykdroid.yubikey.YubiOtpEmulator;
 
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 
-/** Foreground, explicitly started USB security-key session on a supported rooted phone. */
-@TargetApi(33)
+/** Foreground, explicitly started USB hardware security-key session on a rooted phone. */
+@TargetApi(26)
 public final class UsbEmulationActivity extends Activity implements YkDroidApplication.LockListener {
     private static final int AUTH = 41;
     private static final long ROOT_START_TIMEOUT_MS = 22000;
     private static final long AUTH_BACKGROUND_TIMEOUT_MS = 60000;
+    private static final long TRANSIENT_BACKGROUND_TIMEOUT_MS = 15000;
     private static final long SESSION_TIMEOUT_MS = 180000;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final ExecutorService startupWorker = Executors.newSingleThreadExecutor();
@@ -72,8 +77,10 @@ public final class UsbEmulationActivity extends Activity implements YkDroidAppli
     /** Each connection gets separate assertion state, including during late worker cleanup. */
     private static final class Session {
         final long appGeneration;
+        final long vaultGeneration;
         final long startedAt = now();
         final CtapAuthenticator authenticator;
+        final YubiOtpEmulator otpEmulator;
         final AtomicReference<PendingRequest> request = new AtomicReference<>();
         final AtomicBoolean hostDetected = new AtomicBoolean();
         volatile RootUsbGadget gadget;
@@ -83,9 +90,12 @@ public final class UsbEmulationActivity extends Activity implements YkDroidAppli
         volatile boolean closed;
         boolean completedOperation;
 
-        Session(long appGeneration, PasskeyVault vault, HardwareCredentialProvider hardware) {
+        Session(long appGeneration, long vaultGeneration, PasskeyVault vault,
+                HardwareCredentialProvider hardware, YubiOtpEmulator.SlotProvider otpProvider) {
             this.appGeneration = appGeneration;
-            authenticator = new CtapAuthenticator(vault, hardware);
+            this.vaultGeneration = vaultGeneration;
+            authenticator = new CtapAuthenticator(vault, hardware, Collections.singletonList("usb"));
+            otpEmulator = new YubiOtpEmulator(otpProvider);
         }
     }
 
@@ -140,9 +150,9 @@ public final class UsbEmulationActivity extends Activity implements YkDroidAppli
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
-        if (Build.VERSION.SDK_INT < 33) {
+        if (Build.VERSION.SDK_INT < 26) {
             TextView message = new TextView(this);
-            message.setText(R.string.passkey_android13);
+            message.setText(R.string.usb_emulation_android8);
             setContentView(message);
             return;
         }
@@ -185,10 +195,8 @@ public final class UsbEmulationActivity extends Activity implements YkDroidAppli
 
     @Override protected void onPause() {
         foreground = false;
-        Session target = session;
-        // A root permission prompt and our fresh system-auth activity are the only background exceptions.
-        if (target != null && !target.starting && !awaitingAuthentication)
-            stopSession(R.string.usb_emulation_background_stopped);
+        // Do not tear down USB emulation in onPause(): plugging in USB or rebinding UDC
+        // frequently pops up an OEM USB chooser / system overlay that only pauses the activity.
         super.onPause();
     }
 
@@ -199,7 +207,7 @@ public final class UsbEmulationActivity extends Activity implements YkDroidAppli
             if (awaitingAuthentication) handler.postDelayed(expireBackground, AUTH_BACKGROUND_TIMEOUT_MS);
             else if (target.starting) handler.postDelayed(expireBackground,
                     Math.max(1, ROOT_START_TIMEOUT_MS - (now() - target.startedAt)));
-            else stopSession(R.string.usb_emulation_background_stopped);
+            else handler.postDelayed(expireBackground, TRANSIENT_BACKGROUND_TIMEOUT_MS);
         }
         super.onStop();
     }
@@ -229,7 +237,32 @@ public final class UsbEmulationActivity extends Activity implements YkDroidAppli
         if (!application.vaultOpen()) { application.requestAppAccess(this); return; }
         KeyguardManager manager = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
         if (manager == null || !manager.isDeviceSecure()) { setStatus(R.string.passkey_device_lock); return; }
-        final Session target = new Session(application.sessionGeneration(), vault, application.hardwareCredentials());
+        final long appGen = application.sessionGeneration();
+        final long vaultGen = VaultSession.generation();
+        final AtomicReference<Session> sessionHolder = new AtomicReference<>();
+        YubiOtpEmulator.SlotProvider otpProvider = new YubiOtpEmulator.SlotProvider() {
+            @Override public boolean isConfigured(int slot) {
+                Session current = sessionHolder.get();
+                if (!sessionValid(current) || current.vaultGeneration != VaultSession.generation()) return false;
+                return findHmacProfileForSlot(slot) != null;
+            }
+            @Override public byte[] computeHmac(int slot, byte[] challenge) throws IOException {
+                Session current = sessionHolder.get();
+                if (!sessionValid(current) || current.vaultGeneration != VaultSession.generation()) return null;
+                String profileId = findHmacProfileForSlot(slot);
+                if (profileId == null) return null;
+                byte[] response = SavedKeyResponder.respond(profileId, challenge, current.vaultGeneration);
+                handler.post(() -> {
+                    if (sessionValid(current)) {
+                        current.completedOperation = true;
+                        setStatus(R.string.usb_emulation_otp_answered);
+                    }
+                });
+                return response;
+            }
+        };
+        final Session target = new Session(appGen, vaultGen, vault, application.hardwareCredentials(), otpProvider);
+        sessionHolder.set(target);
         target.transport = new CtapHidTransport(new CtapHidTransport.Listener() {
             @Override public void onReport(byte[] report) throws IOException {
                 try {
@@ -274,7 +307,8 @@ public final class UsbEmulationActivity extends Activity implements YkDroidAppli
                     target.starting = false;
                     handler.removeCallbacks(expireStartup);
                     handler.postDelayed(expireSession, SESSION_TIMEOUT_MS);
-                    setStatus(R.string.usb_emulation_ready);
+                    setStatus(target.gadget != null && target.gadget.isOtpActive()
+                            ? R.string.usb_emulation_ready_yubikey : R.string.usb_emulation_ready);
                     render();
                 });
             }
@@ -287,13 +321,24 @@ public final class UsbEmulationActivity extends Activity implements YkDroidAppli
                     handler.post(() -> { if (session == target) stopSession(R.string.usb_emulation_connection_failed); });
                 } finally { Arrays.fill(report, (byte) 0); }
             }
+            @Override public void onOtpSetReport(byte[] report) {
+                try {
+                    if (sessionValid(target)) target.otpEmulator.setFeatureReport(report);
+                } finally { Arrays.fill(report, (byte) 0); }
+            }
+            @Override public byte[] onOtpGetReport() {
+                if (!sessionValid(target)) return new byte[YubiOtpEmulator.FEATURE_REPORT_SIZE];
+                return target.otpEmulator.getFeatureReport();
+            }
             @Override public void onClosed(String message) {
                 invalidateSession(target);
                 handler.post(() -> {
                     boolean restoreFailed = RootUsbGadget.RESTORE_FAILURE_MESSAGE.equals(message);
                     if (session == target) {
-                        stopSession(restoreFailed ? R.string.usb_emulation_restore_failed : target.ready
-                                ? R.string.usb_emulation_connection_failed : R.string.usb_emulation_start_failed);
+                        stopSessionWithText(restoreFailed ? getString(R.string.usb_emulation_restore_failed)
+                                : (message != null && !message.isEmpty() ? message
+                                : getString(target.ready ? R.string.usb_emulation_connection_failed
+                                : R.string.usb_emulation_start_failed)));
                     } else if (alive && session == null && restoringSession == target && restoreFailed) {
                         // Stop clears the active session before the helper finishes restoring USB.
                         setStatus(R.string.usb_emulation_restore_failed);
@@ -502,6 +547,10 @@ public final class UsbEmulationActivity extends Activity implements YkDroidAppli
     }
 
     private void stopSession(int message) {
+        stopSessionWithText(alive ? getString(message) : null);
+    }
+
+    private void stopSessionWithText(String message) {
         Session target = session;
         session = null;
         handler.removeCallbacks(tick);
@@ -514,11 +563,24 @@ public final class UsbEmulationActivity extends Activity implements YkDroidAppli
             restoringSession = target;
             invalidateSession(target);
             target.transport.close();
+            target.otpEmulator.reset();
             if (target.gadget != null) target.gadget.close();
             vaultWorker.execute(target.authenticator::cancel);
         }
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (alive) { setStatus(message); render(); }
+        if (alive) {
+            if (message != null && status != null) status.setText(message);
+            render();
+        }
+    }
+
+    private static String findHmacProfileForSlot(int slot) {
+        if (!VaultSession.isUnlocked()) return null;
+        List<HmacProfile> profiles = VaultSession.profiles();
+        for (HmacProfile profile : profiles) {
+            if (profile.getSlot() == slot) return profile.getId();
+        }
+        return null;
     }
 
     @Override public void onVaultLocked() {

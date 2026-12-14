@@ -43,10 +43,16 @@ public class CtapAuthenticatorTest {
         Map<?,?> info = (Map<?,?>) Cbor.decode(authenticator.getInfo());
         assertEquals(Collections.singletonList("FIDO_2_0"), info.get(1L));
         assertEquals(true, ((Map<?,?>)info.get(4L)).get("uv"));
+        assertEquals(128L, info.get(8L));
         assertFalse(((Map<?,?>)info.get(4L)).containsKey("clientPin"));
         assertFalse(info.containsKey(2L));
+        assertFalse(info.containsKey(9L));
         assertArrayEquals(authenticator.getInfo(), Arrays.copyOfRange(authenticator.handle(new byte[]{4},null),1,
                 authenticator.getInfo().length+1));
+
+        CtapAuthenticator usbAuth = new CtapAuthenticator(vault, null, Collections.singletonList("usb"));
+        Map<?,?> usbInfo = (Map<?,?>) Cbor.decode(usbAuth.getInfo());
+        assertEquals(Collections.singletonList("usb"), usbInfo.get(9L));
     }
 
     @Test public void registrationAndAssertionVerifyUsingIndependentPublicKeyReconstruction() throws Exception {
@@ -186,9 +192,32 @@ public class CtapAuthenticatorTest {
         assertEquals(0x2e,status(approved(assertion("example.com",originalId))));
     }
 
+    @Test public void ignoresUnsupportedExtensionsExtraMetadataAndNonCanonicalClientMapOrder() throws Exception {
+        Map<Object,Object> parameters = createParameters("ext.example", "alice", true);
+        parameters.put(2L, map("id", "ext.example", "name", "Ext Example", "icon", "https://ext.example/icon.png"));
+        parameters.put(3L, map("id", "alice".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                "name", "alice", "displayName", "Alice", "icon", "https://ext.example/avatar.png"));
+        parameters.put(6L, map("hmac-secret", true, "credProtect", 2L,
+                "prf", map("eval", map("first", new byte[32]))));
+        parameters.put(10L, 1L); // CTAP 2.1 enterpriseAttestation parameter
+        Map<?,?> registration = response(approved(command(1, parameters)));
+        byte[] authData = (byte[]) registration.get(2L);
+        assertEquals(0, authData[32] & 0x80); // ED bit clear because extensions were ignored.
+        byte[] id = Arrays.copyOfRange(authData, 55, 87);
+
+        // Non-canonical key order in GetAssertion (keys 5, 3, 4, 2, 1 instead of 1, 2, 3, 4, 5) + extensions.
+        byte[] nonCanonicalAssertion = CborTest.hex("02a5"
+                + "05a1627576f5" // 5: {"uv": true}
+                + "04a16b686d61632d736563726574f5" // 4: {"hmac-secret": true}
+                + "0381a264747970656a7075626c69632d6b65796269645820" + hexOf(id) // 3: [{"type": "public-key", "id": id}] (unsorted keys!)
+                + "025820" + hexOf(clientHash) // 2: clientDataHash
+                + "016b6578742e6578616d706c65"); // 1: "ext.example"
+        assertEquals(0, status(approved(nonCanonicalAssertion)));
+    }
+
     @Test public void rejectsUnsupportedOptionsExtensionsAlgorithmsAndMalformedCbor() throws Exception {
         Map<Object,Object> parameters=createParameters("example.com","alice",true);
-        parameters.put(6L,map("hmac-secret",true)); assertEquals(0x16,status(approved(command(1,parameters))));
+        parameters.put(6L, "not-a-map"); assertEquals(0x11,status(approved(command(1,parameters))));
         parameters.remove(6L); parameters.put(7L,map("unknown",false)); assertEquals(0x2b,status(approved(command(1,parameters))));
         parameters.put(7L,null); assertEquals(0x11,status(approved(command(1,parameters))));
         parameters.put(7L,map("rk",true,"uv",true));parameters.put(4L,Collections.singletonList(map("type","public-key","alg",-257L)));
@@ -221,6 +250,11 @@ public class CtapAuthenticatorTest {
             3L,Collections.singletonList(map("type","public-key","id",id)),5L,map("uv",true,"up",true))); }
     private static byte[] command(int code,Map<Object,Object> parameters) throws Exception { byte[] body=Cbor.encode(parameters);
         byte[] command=new byte[body.length+1];command[0]=(byte)code;System.arraycopy(body,0,command,1,body.length);return command; }
+    private static String hexOf(byte[] bytes) {
+        StringBuilder out = new StringBuilder(bytes.length * 2);
+        for (byte b : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xff));
+        return out.toString();
+    }
     private static int status(byte[] response) { return response[0]&255; }
     private static Map<?,?> response(byte[] response) throws Exception { assertEquals(0,status(response));return (Map<?,?>)Cbor.decode(Arrays.copyOfRange(response,1,response.length)); }
     static Map<Object,Object> map(Object... values) { Map<Object,Object> result=new LinkedHashMap<>();for(int i=0;i<values.length;i+=2)result.put(values[i],values[i+1]);return result; }

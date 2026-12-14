@@ -30,6 +30,7 @@ public final class YkDroidApplication extends Application implements Application
 	private HardwareCredentialProvider hardwareCredentials;
 	private SharedVault shared;
 	private DeviceUnlockStore deviceUnlock;
+	private NfcEmulationSession nfcEmulation;
 	private VaultTimeout timeout;
 	private volatile long generation;
 	private volatile boolean passkeysOpen;
@@ -49,6 +50,7 @@ public final class YkDroidApplication extends Application implements Application
 		hardwareCredentials = new AndroidHardwareCredentialProvider();
 		passkeys = new PasskeyVault(getNoBackupFilesDir(), hardwareCredentials);
 		deviceUnlock = new DeviceUnlockStore(this);
+		nfcEmulation = new NfcEmulationSession(this);
 		passkeysExist = passkeys.exists();
 		final KeyVaultStore profileStore = new KeyVaultStore(this);
 		shared = new SharedVault(new MasterPasswordStore(getNoBackupFilesDir()), passkeys, new SharedVault.ProfileStore() {
@@ -62,6 +64,7 @@ public final class YkDroidApplication extends Application implements Application
 	HardwareCredentialProvider hardwareCredentials() { return hardwareCredentials; }
 	SharedVault sharedVault() { return shared; }
 	DeviceUnlockStore deviceUnlock() { return deviceUnlock; }
+	public NfcEmulationSession nfcEmulation() { return nfcEmulation; }
 	boolean hasSharedVault() { return shared.exists(); }
 	boolean vaultOpen() { return passkeysOpen && shared.isUnlocked(); }
 	ExecutorService vaultWorker() { return vaultWorker; }
@@ -103,6 +106,7 @@ public final class YkDroidApplication extends Application implements Application
 	}
 	void lockVaults() {
 		generation++; shared.invalidate(); passkeysOpen = false; timeout.lock(); handler.removeCallbacks(expire);
+		if (nfcEmulation != null) nfcEmulation.disarm();
 		VaultSession.lock();
 		// Do not wait on a PBKDF2 operation from the main thread.
 		vaultWorker.execute(() -> shared.lock());

@@ -8,9 +8,11 @@ import android.os.Process;
 import android.util.Log;
 
 import net.pp3345.ykdroid.BuildConfig;
+import net.pp3345.ykdroid.yubikey.YubiOtpEmulator;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
+import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.security.MessageDigest;
@@ -35,6 +37,24 @@ public final class RootUsbGadget implements AutoCloseable {
         void onReady();
         void onReport(byte[] ownedReport);
         void onClosed(String message);
+        default void onOtpSetReport(byte[] ownedReport) { Arrays.fill(ownedReport, (byte) 0); }
+        default byte[] onOtpGetReport() { return new byte[YubiOtpEmulator.FEATURE_REPORT_SIZE]; }
+    }
+
+    private static final class OutgoingFrame {
+        final int type;
+        final int requestId;
+        final byte[] payload;
+
+        OutgoingFrame(int type, int requestId, byte[] payload) {
+            this.type = type;
+            this.requestId = requestId;
+            this.payload = payload;
+        }
+
+        void wipe() {
+            if (payload != null) Arrays.fill(payload, (byte) 0);
+        }
     }
 
     private static final long START_TIMEOUT_MS = 20_000;
@@ -42,8 +62,8 @@ public final class RootUsbGadget implements AutoCloseable {
     private final String apk;
     private final int uid;
     private final Listener listener;
-    // A maximum CTAPHID message needs about seventy reports, plus control traffic.
-    private final ArrayBlockingQueue<byte[]> reports = new ArrayBlockingQueue<>(128);
+    // A maximum CTAPHID message needs about seventy reports, plus control/OTP traffic.
+    private final ArrayBlockingQueue<OutgoingFrame> outgoing = new ArrayBlockingQueue<>(192);
     private final AtomicBoolean started = new AtomicBoolean();
     private final AtomicBoolean closing = new AtomicBoolean();
     private final AtomicBoolean notified = new AtomicBoolean();
@@ -51,6 +71,7 @@ public final class RootUsbGadget implements AutoCloseable {
     private final CountDownLatch readySignal = new CountDownLatch(1);
     private final CountDownLatch ended = new CountDownLatch(1);
     private volatile boolean ready;
+    private volatile boolean otpActive;
     private volatile LocalServerSocket server;
     private volatile LocalSocket socket;
     private volatile java.lang.Process process;
@@ -66,9 +87,14 @@ public final class RootUsbGadget implements AutoCloseable {
         this.listener = listener;
     }
 
+    /** Returns true if the YubiKey OTP/HMAC-SHA1 USB interface is active alongside FIDO2. */
+    public boolean isOtpActive() {
+        return ready && otpActive;
+    }
+
     /** Waits at most twenty seconds for root authorization, setup and READY. */
     public void start() throws IOException {
-        if (Build.VERSION.SDK_INT < 33) throw new IOException("USB emulation requires Android 13 or newer.");
+        if (Build.VERSION.SDK_INT < 26) throw new IOException("USB emulation requires Android 8 or newer.");
         if (!started.compareAndSet(false, true)) throw new IOException("USB emulation was already started.");
         if (closing.get()) throw new IOException("USB emulation was cancelled.");
         final long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(START_TIMEOUT_MS);
@@ -80,8 +106,10 @@ public final class RootUsbGadget implements AutoCloseable {
             if (closing.get()) throw new IOException("USB emulation was cancelled.");
             Thread accept = daemon("ykdroid-usb-accept", () -> acceptHelper(nonce, deadline));
             accept.start();
+            String appProcess = new File("/system/bin/app_process64").isFile()
+                    ? "/system/bin/app_process64" : "/system/bin/app_process";
             String command = "CLASSPATH=" + shellQuote(apk)
-                    + " exec /system/bin/app_process64 /system/bin --nice-name=ykdroid-usb "
+                    + " exec " + appProcess + " /system/bin --nice-name=ykdroid-usb "
                     + UsbGadgetHelper.class.getName() + " bridge " + name + " " + hex(nonce) + " " + uid;
             // su displays its normal authorization prompt if this app has no grant.
             synchronized (processLock) {
@@ -100,7 +128,7 @@ public final class RootUsbGadget implements AutoCloseable {
             await(readySignal, deadline);
             if (!ready || closing.get()) throw new IOException(failure);
         } catch (IOException | RuntimeException e) {
-            if (!closing.get()) closingMessage = "Root authorization or USB setup failed.";
+            if (!closing.get()) closingMessage = failure != null ? failure : "Root authorization or USB setup failed.";
             close();
             if (e instanceof IOException) throw (IOException) e;
             throw new IOException("USB emulation could not start.", e);
@@ -109,18 +137,21 @@ public final class RootUsbGadget implements AutoCloseable {
         }
     }
 
-    /** Enqueues one complete 64-byte report without blocking the caller. */
+    /** Enqueues one complete 64-byte FIDO2 CTAPHID report without blocking the caller. */
     public void writeReport(byte[] report) throws IOException {
         if (report == null || report.length != UsbGadgetHelper.REPORT_SIZE)
             throw new IOException("A USB HID report must contain 64 bytes.");
         if (!ready || closing.get()) throw new IOException("USB emulation is not active.");
-        byte[] copy = report.clone();
-        if (!reports.offer(copy)) {
-            Arrays.fill(copy, (byte) 0);
+        enqueue(new OutgoingFrame(UsbGadgetHelper.OUTPUT_REPORT, 0, report.clone()));
+    }
+
+    private void enqueue(OutgoingFrame frame) throws IOException {
+        if (!outgoing.offer(frame)) {
+            frame.wipe();
             fail("USB connection stopped responding.");
             throw new IOException("USB output queue is full.");
         }
-        if (closing.get() && reports.remove(copy)) Arrays.fill(copy, (byte) 0);
+        if (closing.get() && outgoing.remove(frame)) frame.wipe();
     }
 
     private void acceptHelper(byte[] nonce, long deadline) {
@@ -168,7 +199,9 @@ public final class RootUsbGadget implements AutoCloseable {
             for (;;) {
                 int type = input.readUnsignedByte();
                 if (type == UsbGadgetHelper.READY) {
+                    int caps = input.readUnsignedByte();
                     if (ready || closing.get()) throw new IOException("Unexpected USB setup response.");
+                    otpActive = (caps & UsbGadgetHelper.CAP_OTP) != 0;
                     ready = true;
                     readySignal.countDown();
                     listener.onReady();
@@ -177,6 +210,21 @@ public final class RootUsbGadget implements AutoCloseable {
                     byte[] report = new byte[UsbGadgetHelper.REPORT_SIZE];
                     input.readFully(report);
                     listener.onReport(report);
+                } else if (type == UsbGadgetHelper.OTP_SET_REPORT) {
+                    if (!ready || closing.get()) throw new IOException("USB session is not active.");
+                    byte[] report = new byte[YubiOtpEmulator.FEATURE_REPORT_SIZE];
+                    input.readFully(report);
+                    listener.onOtpSetReport(report);
+                } else if (type == UsbGadgetHelper.OTP_GET_REPORT_REQ) {
+                    if (!ready || closing.get()) throw new IOException("USB session is not active.");
+                    int reqId = input.readInt();
+                    byte[] report = listener.onOtpGetReport();
+                    if (report == null || report.length != YubiOtpEmulator.FEATURE_REPORT_SIZE) {
+                        report = new byte[YubiOtpEmulator.FEATURE_REPORT_SIZE];
+                    } else {
+                        report = report.clone();
+                    }
+                    enqueue(new OutgoingFrame(UsbGadgetHelper.OTP_GET_REPORT_RESP, reqId, report));
                 } else if (type == UsbGadgetHelper.CLOSED) {
                     int reason = input.readUnsignedByte();
                     // Fixed numeric diagnostics only: never log reports or root-process output.
@@ -203,17 +251,20 @@ public final class RootUsbGadget implements AutoCloseable {
                     output.flush();
                     heartbeat = now;
                 }
-                byte[] report;
-                try { report = reports.poll(200, TimeUnit.MILLISECONDS); }
+                OutgoingFrame frame;
+                try { frame = outgoing.poll(200, TimeUnit.MILLISECONDS); }
                 catch (InterruptedException ignored) { continue; }
-                if (report != null) {
+                if (frame != null) {
                     try {
                         if (!closing.get()) {
-                            output.writeByte(UsbGadgetHelper.OUTPUT_REPORT);
-                            output.write(report);
+                            output.writeByte(frame.type);
+                            if (frame.type == UsbGadgetHelper.OTP_GET_REPORT_RESP) {
+                                output.writeInt(frame.requestId);
+                            }
+                            if (frame.payload != null) output.write(frame.payload);
                             output.flush();
                         }
-                    } finally { Arrays.fill(report, (byte) 0); }
+                    } finally { frame.wipe(); }
                 }
             }
             output.writeByte(UsbGadgetHelper.STOP);
@@ -243,6 +294,7 @@ public final class RootUsbGadget implements AutoCloseable {
     @Override public void close() {
         if (!closing.compareAndSet(false, true)) return;
         ready = false;
+        otpActive = false;
         quietlyClose(server);
         Thread sending = writer;
         if (sending != null) sending.interrupt();
@@ -274,8 +326,8 @@ public final class RootUsbGadget implements AutoCloseable {
     }
 
     private void eraseQueue() {
-        byte[] report;
-        while ((report = reports.poll()) != null) Arrays.fill(report, (byte) 0);
+        OutgoingFrame frame;
+        while ((frame = outgoing.poll()) != null) frame.wipe();
     }
 
     private static void await(CountDownLatch latch, long deadline) throws IOException {

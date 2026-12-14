@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nfc_hce_service_description" translatable="false">ykDroid NFC hardware security key</string>
+    <string name="nfc_hce_aid_group_description" translatable="false">FIDO2 and YubiKey HMAC-SHA1</string>
+    <string name="emulate_key_nfc" translatable="false">NFC tap</string>
+    <string name="emulate_key_nfc_help" translatable="false">Tap this phone against an NFC reader or another phone to use saved passkeys and YubiKey HMAC-SHA1 slots without root.</string>
+    <string name="add_key_nfc_help" translatable="false">Arm NFC emulation and hold this phone against an NFC reader to save a website passkey.</string>
+    <string name="emulate_key_nfc_unavailable" translatable="false">Requires NFC Host Card Emulation on this phone</string>
+    <string name="nfc_emulation_title" translatable="false">NFC hardware key</string>
+    <string name="nfc_emulation_help" translatable="false">Emulate a FIDO2 and YubiKey HMAC-SHA1 hardware key over NFC without root access.</string>
+    <string name="nfc_emulation_steps" translatable="false">1. Turn on NFC on this phone.\n2. Tap Start NFC emulation and confirm with your screen lock.\n3. Hold the back of this phone against an NFC reader or another phone.\n\nNFC emulation automatically stops after 60 seconds or when you leave this screen.</string>
+    <string name="nfc_emulation_auth_prompt" translatable="false">Confirm your screen lock to arm NFC hardware key emulation for 60 seconds.</string>
+    <string name="nfc_emulation_idle" translatable="false">NFC emulation is stopped.</string>
+    <string name="nfc_emulation_start" translatable="false">Start NFC emulation</string>
+    <string name="nfc_emulation_stop" translatable="false">Stop NFC emulation</string>
+    <string name="nfc_emulation_ready_prefix" translatable="false">NFC hardware key active</string>
+    <string name="nfc_emulation_ready" translatable="false">NFC hardware key active (%1$d s remaining). Hold phone near the NFC reader.</string>
+    <string name="nfc_emulation_reader_detected" translatable="false">NFC reader detected. Communicating as FIDO2 hardware key.</string>
+    <string name="nfc_emulation_created" translatable="false">Passkey created via NFC.</string>
+    <string name="nfc_emulation_signed_in" translatable="false">Sign-in response sent via NFC.</string>
+    <string name="nfc_emulation_otp_answered" translatable="false">YubiKey HMAC-SHA1 challenge answered via NFC.</string>
+    <string name="nfc_emulation_stopped" translatable="false">NFC emulation stopped.</string>
+    <string name="nfc_emulation_timeout" translatable="false">NFC emulation window expired. Tap Start NFC emulation to arm again.</string>
+    <string name="nfc_emulation_locked" translatable="false">NFC emulation stopped because ykDroid locked.</string>
+    <string name="nfc_emulation_unsupported" translatable="false">This phone does not support NFC Host Card Emulation (HCE).</string>
+    <string name="nfc_emulation_disabled" translatable="false">Turn on NFC in Android settings, then try again.</string>
+</resources>

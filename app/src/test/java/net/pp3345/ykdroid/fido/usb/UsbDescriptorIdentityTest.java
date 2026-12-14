@@ -121,6 +121,42 @@ public class UsbDescriptorIdentityTest {
         assertEquals("0X18D1", store.values.get("idVendor"));
     }
 
+    @Test public void fullYubiKeyProfileAppliesAndRestoresCompositeDescriptorsAndStrings() throws IOException {
+        Store store = new Store();
+        store.values.put("bcdDevice", "0x0409");
+        store.values.put("bDeviceClass", "0xef");
+        store.values.put("bDeviceSubClass", "0x02");
+        store.values.put("bDeviceProtocol", "0x01");
+        store.values.put("os_desc/use", "1");
+        store.values.put("strings/0x409/manufacturer", "Xiaomi");
+        store.values.put("strings/0x409/product", "Mi 9");
+
+        UsbDescriptorIdentity identity = UsbDescriptorIdentity.capture(store,
+                UsbDescriptorIdentity.YUBIKEY_VENDOR,
+                UsbDescriptorIdentity.YUBIKEY_PRODUCT_OTP_FIDO, true);
+        identity.apply();
+        assertEquals(UsbDescriptorIdentity.YUBIKEY_VENDOR, store.values.get("idVendor"));
+        assertEquals(UsbDescriptorIdentity.YUBIKEY_PRODUCT_OTP_FIDO, store.values.get("idProduct"));
+        assertEquals(UsbDescriptorIdentity.YUBIKEY_BCD_DEVICE, store.values.get("bcdDevice"));
+        assertEquals("0x00", store.values.get("bDeviceClass"));
+        assertEquals("0x00", store.values.get("bDeviceSubClass"));
+        assertEquals("0x00", store.values.get("bDeviceProtocol"));
+        assertEquals("0", store.values.get("os_desc/use"));
+        assertEquals(UsbDescriptorIdentity.YUBIKEY_MANUFACTURER, store.values.get("strings/0x409/manufacturer"));
+        assertEquals(UsbDescriptorIdentity.YUBIKEY_PRODUCT_NAME_OTP_FIDO, store.values.get("strings/0x409/product"));
+
+        identity.verifyOwned();
+        identity.restore();
+        assertOriginal(store);
+        assertEquals("0x0409", store.values.get("bcdDevice"));
+        assertEquals("0xef", store.values.get("bDeviceClass"));
+        assertEquals("0x02", store.values.get("bDeviceSubClass"));
+        assertEquals("0x01", store.values.get("bDeviceProtocol"));
+        assertEquals("1", store.values.get("os_desc/use"));
+        assertEquals("Xiaomi", store.values.get("strings/0x409/manufacturer"));
+        assertEquals("Mi 9", store.values.get("strings/0x409/product"));
+    }
+
     private static void assertOriginal(Store store) {
         assertEquals("0x18d1", store.values.get("idVendor"));
         assertEquals("0x4ee7", store.values.get("idProduct"));

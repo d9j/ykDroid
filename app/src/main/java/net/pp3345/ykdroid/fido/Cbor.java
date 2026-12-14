@@ -20,8 +20,21 @@ public final class Cbor {
     }
 
     public static Object decode(byte[] bytes, int maxBytes, int maxDepth, int maxItems) throws IOException {
+        return decode(bytes, maxBytes, maxDepth, maxItems, true);
+    }
+
+    /**
+     * Bounded CBOR decoder for incoming CTAP2 client requests. Still enforces size, depth,
+     * UTF-8, definite lengths, and unique map keys, but tolerates non-canonical map key order
+     * and non-minimal integer widths sent by some desktop/OS CTAP2 clients.
+     */
+    public static Object decodeLenient(byte[] bytes, int maxBytes, int maxDepth, int maxItems) throws IOException {
+        return decode(bytes, maxBytes, maxDepth, maxItems, false);
+    }
+
+    private static Object decode(byte[] bytes, int maxBytes, int maxDepth, int maxItems, boolean canonical) throws IOException {
         if (bytes == null || bytes.length > maxBytes || maxDepth < 1 || maxItems < 1) throw invalid();
-        Decoder decoder = new Decoder(bytes, maxDepth, maxItems);
+        Decoder decoder = new Decoder(bytes, maxDepth, maxItems, canonical);
         Object result = decoder.read(0);
         if (decoder.offset != bytes.length) throw invalid();
         return result;
@@ -124,10 +137,11 @@ public final class Cbor {
         final byte[] bytes;
         final int maxDepth;
         final int maxItems;
+        final boolean canonical;
         int offset;
         int items;
-        Decoder(byte[] bytes, int maxDepth, int maxItems) {
-            this.bytes = bytes; this.maxDepth = maxDepth; this.maxItems = maxItems;
+        Decoder(byte[] bytes, int maxDepth, int maxItems, boolean canonical) {
+            this.bytes = bytes; this.maxDepth = maxDepth; this.maxItems = maxItems; this.canonical = canonical;
         }
         Object read(int depth) throws IOException {
             if (++items > maxItems || offset >= bytes.length) throw invalid();
@@ -168,11 +182,15 @@ public final class Cbor {
                 int start = offset;
                 Object key = read(depth + 1);
                 if (!(key instanceof Long) && !(key instanceof String)) throw invalid();
-                byte[] encodedKey = Arrays.copyOfRange(bytes, start, offset);
-                if (previous != null && compare(previous, encodedKey) >= 0) throw invalid();
+                if (canonical) {
+                    byte[] encodedKey = Arrays.copyOfRange(bytes, start, offset);
+                    if (previous != null && compare(previous, encodedKey) >= 0) throw invalid();
+                    previous = encodedKey;
+                } else if (map.containsKey(key)) {
+                    throw invalid();
+                }
                 Object value = read(depth + 1);
                 map.put(key, value);
-                previous = encodedKey;
             }
             return map;
         }
@@ -183,8 +201,8 @@ public final class Cbor {
             if (width == 8 && (bytes[offset] & 0x80) != 0) throw invalid();
             long value = 0;
             for (int i = 0; i < width; i++) value = (value << 8) | (bytes[offset++] & 0xff);
-            if ((width == 1 && value < 24) || (width == 2 && value <= 0xff) ||
-                    (width == 4 && value <= 0xffff) || (width == 8 && value <= 0xffffffffL)) throw invalid();
+            if (canonical && ((width == 1 && value < 24) || (width == 2 && value <= 0xff) ||
+                    (width == 4 && value <= 0xffff) || (width == 8 && value <= 0xffffffffL))) throw invalid();
             return value;
         }
     }

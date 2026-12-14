@@ -7,6 +7,9 @@
     <uses-feature
         android:name="android.hardware.nfc"
         android:required="false" />
+    <uses-feature
+        android:name="android.hardware.nfc.hce"
+        android:required="false" />
 
     <uses-permission android:name="android.permission.NFC" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -52,6 +55,9 @@
         <activity android:name=".UsbEmulationActivity" android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:theme="@style/RecoveryTheme" />
+        <activity android:name=".NfcEmulationActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:theme="@style/RecoveryTheme" />
         <activity android:name=".VaultSettingsActivity" android:exported="false"
             android:theme="@style/RecoveryTheme" />
         <activity android:name=".VaultAccessActivity" android:exported="false"
@@ -62,6 +68,18 @@
             android:theme="@style/RecoveryTheme" />
         <activity android:name=".ChangePasswordActivity" android:exported="false"
             android:theme="@style/RecoveryTheme" />
+
+        <service
+            android:name=".nfc.HardwareKeyHceService"
+            android:exported="true"
+            android:permission="android.permission.BIND_NFC_SERVICE">
+            <intent-filter>
+                <action android:name="android.nfc.cardemulation.action.HOST_APDU_SERVICE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.nfc.cardemulation.host_apdu_service"
+                android:resource="@xml/hce_aid_list" />
+        </service>
 
         <activity
             android:name="net.pp3345.ykdroid.ChallengeResponseActivity"

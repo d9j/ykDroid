@@ -34,24 +34,32 @@ public final class CtapAuthenticator {
     private static final int OTHER = 0x7f;
     private final PasskeyVault vault;
     private final HardwareCredentialProvider hardware;
+    private final List<String> transports;
     private List<PasskeyCredential> pending = Collections.emptyList();
     private Request pendingRequest;
     private long pendingDeadline;
 
-    public CtapAuthenticator(PasskeyVault vault) { this(vault, null); }
+    public CtapAuthenticator(PasskeyVault vault) { this(vault, null, null); }
 
     public CtapAuthenticator(PasskeyVault vault, HardwareCredentialProvider hardware) {
+        this(vault, hardware, null);
+    }
+
+    public CtapAuthenticator(PasskeyVault vault, HardwareCredentialProvider hardware, List<String> transports) {
         if (vault == null) throw new IllegalArgumentException("Missing authenticator storage.");
         this.vault = vault;
         this.hardware = hardware;
+        this.transports = transports == null || transports.isEmpty()
+                ? null : Collections.unmodifiableList(new ArrayList<>(transports));
     }
 
-    /** CBOR only, for the hybrid post-handshake getInfo field. */
+    /** CBOR only, for the hybrid post-handshake getInfo field and CTAP2 authenticatorGetInfo. */
     public byte[] getInfo() throws IOException {
         Map<Object, Object> options = map("rk", true, "up", true, "uv", true, "plat", false);
         Map<Object, Object> info = map(1L, Collections.singletonList("FIDO_2_0"), 3L, new byte[16],
-                4L, options, 5L, (long) MAX_MESSAGE_SIZE, 7L, 32L, 8L, 32L,
+                4L, options, 5L, (long) MAX_MESSAGE_SIZE, 7L, 32L, 8L, 128L,
                 10L, Collections.singletonList(map("type", "public-key", "alg", -7L)));
+        if (transports != null) info.put(9L, transports);
         return Cbor.encode(info, MAX_MESSAGE_SIZE);
     }
 
@@ -210,13 +218,13 @@ public final class CtapAuthenticator {
         if (code != 1 && code != 2) throw new CtapError(INVALID_COMMAND);
         Map<?, ?> parameters;
         try {
-            Object decoded = Cbor.decode(Arrays.copyOfRange(command, 1, command.length), MAX_MESSAGE_SIZE, 4, 512);
+            Object decoded = Cbor.decodeLenient(Arrays.copyOfRange(command, 1, command.length), MAX_MESSAGE_SIZE, 8, 1024);
             if (!(decoded instanceof Map)) throw new CtapError(0x11);
             parameters = (Map<?, ?>) decoded;
         } catch (IOException e) { throw new CtapError(INVALID_CBOR); }
         for (Object key : parameters.keySet()) {
-            if (!(key instanceof Long) || ((Long) key) < 1 || ((Long) key) > (code == 1 ? 7 : 5)) {
-                throw new CtapError(UNSUPPORTED_OPTION);
+            if (!(key instanceof Long) || ((Long) key) < 1) {
+                throw new CtapError(INVALID_CBOR);
             }
         }
         Request request = new Request(code);
@@ -225,22 +233,18 @@ public final class CtapAuthenticator {
             Map<?, ?> rp = objectMap(required(parameters, 2));
             request.rpId = text(required(rp, "id"), 253, false);
             if (rp.containsKey("name")) text(rp.get("name"), 128, true);
-            if (rp.size() > (rp.containsKey("name") ? 2 : 1)) throw new CtapError(UNSUPPORTED_OPTION);
             Map<?, ?> user = objectMap(required(parameters, 3));
             request.userId = bytes(required(user, "id"), 1, 64);
             request.userName = user.containsKey("name") ? text(user.get("name"), 128, true) : "";
             request.displayName = user.containsKey("displayName") ? text(user.get("displayName"), 128, true) : request.userName;
-            for (Object field : user.keySet()) if (!"id".equals(field) && !"name".equals(field) && !"displayName".equals(field)) {
-                throw new CtapError(UNSUPPORTED_OPTION);
-            }
             Object params = required(parameters, 4);
-            if (!(params instanceof List) || ((List<?>) params).isEmpty() || ((List<?>) params).size() > 32) throw new CtapError(0x11);
+            if (!(params instanceof List) || ((List<?>) params).isEmpty() || ((List<?>) params).size() > 64) throw new CtapError(0x11);
             boolean supported = false;
             for (Object candidate : (List<?>) params) {
                 Map<?, ?> algorithm = objectMap(candidate);
                 String type = text(required(algorithm, "type"), 32, false);
                 Object alg = required(algorithm, "alg");
-                if (!(alg instanceof Long) || algorithm.size() != 2) throw new CtapError(0x11);
+                if (!(alg instanceof Long)) throw new CtapError(0x11);
                 if ("public-key".equals(type) && ((Long) alg) == -7) supported = true;
             }
             if (!supported) throw new CtapError(UNSUPPORTED_ALGORITHM);
@@ -273,22 +277,20 @@ public final class CtapAuthenticator {
     }
 
     private static void extensions(Object extensions) throws CtapError {
-        if (!objectMap(extensions).isEmpty()) throw new CtapError(UNSUPPORTED_EXTENSION);
+        // Per CTAP2 §9, extensions are optional and authenticators MUST ignore unrecognized extensions.
+        objectMap(extensions);
     }
 
     private static List<byte[]> descriptors(Object object, boolean allowList) throws CtapError {
         if (object == null && !allowList) return Collections.emptyList();
         if (!(object instanceof List)) throw new CtapError(0x11);
         List<?> descriptors = (List<?>) object;
-        if (descriptors.size() > 32) throw new CtapError(LIMIT_EXCEEDED);
+        if (descriptors.size() > 64) throw new CtapError(LIMIT_EXCEEDED);
         List<byte[]> ids = new ArrayList<>();
         for (Object descriptor : descriptors) {
             Map<?, ?> entry = objectMap(descriptor);
             String type = text(required(entry, "type"), 32, false);
             byte[] id = bytes(required(entry, "id"), 1, 1024);
-            for (Object field : entry.keySet()) if (!"type".equals(field) && !"id".equals(field) && !"transports".equals(field)) {
-                throw new CtapError(UNSUPPORTED_OPTION);
-            }
             if (entry.containsKey("transports")) {
                 Object transports = entry.get("transports");
                 if (!(transports instanceof List) || ((List<?>) transports).size() > 8) throw new CtapError(0x11);

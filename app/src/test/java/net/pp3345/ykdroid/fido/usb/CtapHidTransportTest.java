@@ -134,6 +134,17 @@ public class CtapHidTransportTest {
         assertArrayEquals(new byte[]{42}, decode(channel, PING, recorder.reports));
     }
 
+    @Test public void expiredIdleChannelsAreEvictedWhenTableIsFull() throws IOException {
+        for (int i = 1; i < MAX_CHANNELS; i++) allocate();
+        now += REQUEST_TIMEOUT_MS;
+        long fresh = allocate();
+        assertNotEquals(0, fresh);
+        assertNotEquals(BROADCAST_CHANNEL, fresh);
+        recorder.clear();
+        deliver(fresh, PING, new byte[]{7});
+        assertArrayEquals(new byte[]{7}, decode(fresh, PING, recorder.reports));
+    }
+
     @Test public void interleavedDifferentChannelCannotReplaceOrAppendToAssembly() throws IOException {
         long other = allocate();
         recorder.clear();

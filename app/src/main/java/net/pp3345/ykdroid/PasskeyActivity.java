@@ -84,7 +84,8 @@ public final class PasskeyActivity extends Activity implements YkDroidApplicatio
         vault = application.passkeys();
         listLoader = new PasskeyListLoader(vault,worker,this::runOnUiThread);
         application.listen(this);
-        authenticator = new CtapAuthenticator(vault, application.hardwareCredentials());
+        authenticator = new CtapAuthenticator(vault, application.hardwareCredentials(),
+                java.util.Collections.singletonList("hybrid"));
         bluetooth = new HybridBluetooth(this, message -> {
             final HybridSession failed = session;
             runOnUiThread(() -> {
