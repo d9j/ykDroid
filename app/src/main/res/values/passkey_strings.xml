@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="passkey_locked" translatable="false">Unlock your encrypted passkey vault, or import a backup.</string>
+    <string name="passkey_paste" translatable="false">Enter QR contents</string>
+    <string name="passkey_stop" translatable="false">Stop connection</string>
+    <string name="passkey_relay" translatable="false">Relay settings</string>
+    <string name="passkey_relay_title" translatable="false">Choose relay</string>
+    <string name="passkey_relay_help" translatable="false">The default relay (ID 0) is an experimental third-party service and may stop working. For your own Cloudflare relay, enter its FIDO tunnel server ID (256–65535). A normal workers.dev URL is not compatible with browser discovery.</string>
+    <string name="passkey_relay_id" translatable="false">FIDO relay ID</string>
+    <string name="passkey_password_failed" translatable="false">Could not unlock or update the vault. Check the password and backup file.</string>
+    <string name="passkey_device_lock" translatable="false">Set up a PIN, password, or pattern in your phone settings before using passkeys.</string>
+    <string name="passkey_android13" translatable="false">QR passkeys require Android 13 or later in this app.</string>
+    <string name="passkey_permission" translatable="false">Allow Bluetooth access to connect to the computer.</string>
+    <string name="passkey_camera_permission" translatable="false">Allow camera access to scan the computer QR code.</string>
+    <string name="passkey_account_chooser" translatable="false">Select the account on your computer</string>
+    <string name="passkey_request_rejected" translatable="false">Request declined or unsupported (code %1$d).</string>
+    <string name="passkey_connection_details" translatable="false">Connection details</string>
+    <string name="passkey_scan_next" translatable="false">Scan next QR code</string>
+    <string name="passkey_created_response_sent" translatable="false">Passkey saved on this phone. Check the result on your computer. You can back up this key from Saved keys.</string>
+    <string name="passkey_assertion_response_sent" translatable="false">Sign-in response sent. Check the result on your computer.</string>
+    <string name="passkey_transport_failed" translatable="false">Could not send the response. Scan a fresh QR code.</string>
+    <string name="passkey_relay_invalid" translatable="false">Use 0, 1, or a server ID from 256 to 65535.</string>
+    <string name="passkey_qr_help" translatable="false">Point the camera at the passkey QR code shown on your computer.</string>
+    <string name="passkey_qr_invalid" translatable="false">This is not a supported passkey QR code. On the computer, choose another phone or tablet and show a fresh QR code.</string>
+    <string name="passkey_confirm_title" translatable="false">Confirm passkey request</string>
+    <string name="passkey_confirm" translatable="false">%1$s\n\nWebsite: %2$s\nAccount: %3$s\n\nContinue only if this matches the sign-in or registration you started on your computer.</string>
+    <string name="passkey_device_auth" translatable="false">Approve passkey request</string>
+    <string name="passkey_success" translatable="false">Response sent. Complete the request on your computer. Export a backup after creating new passkeys.</string>
+    <string name="passkey_timeout" translatable="false">Connection expired. Show a fresh QR code on the computer and scan again.</string>
+    <string name="passkey_backup_saved" translatable="false">Encrypted passkey backup saved. Keep the file and its password somewhere you can access if this phone is lost.</string>
+    <string name="passkey_imported" translatable="false">Passkey backup imported.</string>
+</resources>

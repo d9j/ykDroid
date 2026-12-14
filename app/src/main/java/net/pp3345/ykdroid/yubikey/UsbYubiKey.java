@@ -3,8 +3,11 @@ package net.pp3345.ykdroid.yubikey;
 import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbDeviceConnection;
+import android.hardware.usb.UsbInterface;
 
 import net.pp3345.ykdroid.YubiKey;
+
+import java.util.Arrays;
 
 /**
  * USB YubiKey driver implementation.
@@ -12,6 +15,7 @@ import net.pp3345.ykdroid.YubiKey;
 public class UsbYubiKey implements YubiKey {
 	private final UsbDeviceConnection connection;
 	private final UsbDevice           device;
+	private final UsbInterface        usbInterface;
 
 	/**
 	 * The USB vendor ID assigned to Yubico.
@@ -142,6 +146,16 @@ public class UsbYubiKey implements YubiKey {
 	public UsbYubiKey(final UsbDevice device, final UsbDeviceConnection connection) {
 		this.device = device;
 		this.connection = connection;
+		UsbInterface selected = null;
+		for (int i = 0; i < device.getInterfaceCount(); i++) {
+			final UsbInterface candidate = device.getInterface(i);
+			if (isOtpInterface(candidate)) {
+				selected = candidate;
+				break;
+			}
+		}
+		// Preserve legacy challenge-response handling for previously supported devices.
+		this.usbInterface = selected != null ? selected : device.getInterface(0);
 	}
 
 	/**
@@ -176,15 +190,78 @@ public class UsbYubiKey implements YubiKey {
 	@Override
 	public byte[] challengeResponse(final Slot slot, final byte[] challenge) throws YubiKeyException {
 		slot.ensureChallengeResponseSlot();
+		final byte[] payload = HmacChallenge.prepare(challenge);
+		if (this.device.getVendorId() == YUBICO_USB_VENDOR_ID) this.ensureYubicoDevice();
 
 		this.tryClaim();
 		try {
-			this.write(slot, challenge);
+			this.write(slot, payload);
 
 			return this.readResponse(CHALLENGE_RESPONSE_LENGTH, true);
 		} finally {
 			this.release();
 		}
+	}
+
+	@Override
+	public boolean isSlotConfigured(final Slot slot) throws YubiKeyException {
+		HmacConfiguration.configurationSlot(slot);
+		if (Thread.currentThread().isInterrupted()) throw new YubiKeyException("Key operation was cancelled.");
+		this.ensureYubicoDevice();
+		this.tryClaim();
+		try {
+			final OtpStatus status = this.readStatus();
+			status.requireHmacSupport();
+			return status.isConfigured(slot);
+		} finally {
+			this.release();
+		}
+	}
+
+	@Override
+	public void configureHmac(final Slot slot, final byte[] secret, final boolean touchRequired) throws YubiKeyException {
+		HmacConfiguration.validate(slot, secret);
+		if (Thread.currentThread().isInterrupted()) throw new YubiKeyException("Key operation was cancelled.");
+		this.ensureYubicoDevice();
+		final byte[] configuration = HmacConfiguration.build(slot, secret, touchRequired);
+		try {
+			this.tryClaim();
+			try {
+				final OtpStatus previous = this.readStatus();
+				previous.requireEmpty(slot);
+				this.write(HmacConfiguration.configurationSlot(slot), configuration);
+				this.readStatus().verifyUpdate(previous, slot, false);
+			} finally {
+				this.release();
+			}
+		} finally {
+			Arrays.fill(configuration, (byte) 0);
+		}
+	}
+
+	@Override
+	public void close() {
+		this.connection.close();
+	}
+
+	private void ensureYubicoDevice() throws YubiKeyException {
+		if (this.device.getVendorId() != YUBICO_USB_VENDOR_ID) {
+			throw new YubiKeyException("HMAC configuration is supported only on Yubico keys.");
+		}
+		if (!isOtpInterface(this.usbInterface)) {
+			throw new YubiKeyException("This key has no enabled USB OTP interface. Enable OTP or use an OTP-capable YubiKey.");
+		}
+	}
+
+	private static boolean isOtpInterface(final UsbInterface candidate) {
+		return candidate != null && candidate.getInterfaceClass() == UsbConstants.USB_CLASS_HID &&
+				candidate.getInterfaceSubclass() == 1 && candidate.getInterfaceProtocol() == 1;
+	}
+
+	private OtpStatus readStatus() throws YubiKeyException {
+		final byte[] report = this.waitForStatus(false,
+				(short) (STATUS_FLAG_WRITE | STATUS_FLAG_RESPONSE_PENDING | STATUS_FLAG_WAITING), StatusMode.CLEAR);
+		return new OtpStatus(Arrays.copyOfRange(report, 1, REPORT_TYPE_FEATURE_DATA_SIZE - 1));
 	}
 
 	private char CRC16(final byte[] buffer, final int bytes) {
@@ -216,16 +293,16 @@ public class UsbYubiKey implements YubiKey {
 		dummy[REPORT_TYPE_FEATURE_DATA_SIZE - 1] = DUMMY_REPORT;
 
 		// this requires that the YubiKey was already claimed
-		this.write(Slot.DUMMY, dummy);
+		this.sendReport(dummy);
 	}
 
 	private void tryClaim() throws YubiKeyException {
-		if (!this.connection.claimInterface(this.device.getInterface(0), true)) // We need to detach the kernel driver from the device to get exclusive access
+		if (!this.connection.claimInterface(this.usbInterface, true)) // We need to detach the kernel driver from the device to get exclusive access
 			throw new YubiKeyException("Failed to claim interface");
 	}
 
 	private void release() {
-		this.connection.releaseInterface(this.device.getInterface(0)); // We probably don't really need to care about errors here
+		this.connection.releaseInterface(this.usbInterface); // We probably don't really need to care about errors here
 	}
 
 	private byte[] waitForStatus(final boolean mayBlock, final short mask, final StatusMode mode) throws YubiKeyException {
@@ -236,12 +313,20 @@ public class UsbYubiKey implements YubiKey {
 		for (int waitTime = 0; waitTime <= (waitingForUserInteraction ? YUBIKEY_USER_INTERACTION_TIMEOUT_MS : YUBIKEY_OPERATION_TIMEOUT_MS); waitTime += waitInterval) {
 			try {
 				Thread.sleep(waitInterval);
-			} catch (final InterruptedException ignored) {
+			} catch (final InterruptedException e) {
+				Thread.currentThread().interrupt();
+				final YubiKeyException cancelled = new YubiKeyException("Key operation was cancelled.");
+				try {
+					this.reset();
+				} catch (final YubiKeyException resetFailure) {
+					cancelled.addSuppressed(resetFailure);
+				}
+				throw cancelled;
 			}
 
-			waitInterval *= 2;
+			waitInterval = Math.min(waitInterval * 2, 500);
 
-			final int bytes = this.connection.controlTransfer(UsbConstants.USB_TYPE_CLASS | UsbConstants.USB_DIR_IN | 0x1, HID_GET_REPORT, REPORT_TYPE_FEATURE, 0, data, REPORT_TYPE_FEATURE_DATA_SIZE, YUBIKEY_OPERATION_TIMEOUT_MS);
+			final int bytes = this.connection.controlTransfer(UsbConstants.USB_TYPE_CLASS | UsbConstants.USB_DIR_IN | 0x1, HID_GET_REPORT, REPORT_TYPE_FEATURE, this.usbInterface.getId(), data, REPORT_TYPE_FEATURE_DATA_SIZE, YUBIKEY_OPERATION_TIMEOUT_MS);
 
 			if (bytes != REPORT_TYPE_FEATURE_DATA_SIZE)
 				throw new YubiKeyException("controlTransfer failed: " + bytes);
@@ -287,13 +372,14 @@ public class UsbYubiKey implements YubiKey {
 		while (bytesRead + REPORT_TYPE_FEATURE_DATA_SIZE <= response.length || expectedBytes == 0) {
 			final byte[] data = new byte[REPORT_TYPE_FEATURE_DATA_SIZE];
 
-			final int bytes = this.connection.controlTransfer(UsbConstants.USB_TYPE_CLASS | UsbConstants.USB_DIR_IN | 0x1, HID_GET_REPORT, REPORT_TYPE_FEATURE, 0, data, REPORT_TYPE_FEATURE_DATA_SIZE, YUBIKEY_OPERATION_TIMEOUT_MS);
+			final int bytes = this.connection.controlTransfer(UsbConstants.USB_TYPE_CLASS | UsbConstants.USB_DIR_IN | 0x1, HID_GET_REPORT, REPORT_TYPE_FEATURE, this.usbInterface.getId(), data, REPORT_TYPE_FEATURE_DATA_SIZE, YUBIKEY_OPERATION_TIMEOUT_MS);
 
 			if (bytes != REPORT_TYPE_FEATURE_DATA_SIZE)
 				throw new YubiKeyException("controlTransfer failed: " + bytes);
 
 			if ((data[REPORT_TYPE_FEATURE_DATA_SIZE - 1] & STATUS_FLAG_RESPONSE_PENDING) == STATUS_FLAG_RESPONSE_PENDING) {
 				if ((data[REPORT_TYPE_FEATURE_DATA_SIZE - 1] & 0b11111) == 0) {
+					this.reset();
 					if (expectedBytes > 0) {
 						this.verifyCRC16(response, expectedBytes + 2);
 					}
@@ -322,46 +408,63 @@ public class UsbYubiKey implements YubiKey {
 	}
 
 	private void write(final Slot slot, final byte[] data) throws YubiKeyException {
+		if (data == null || data.length > WRITE_PAYLOAD_LENGTH) {
+			throw new YubiKeyException("OTP command payload is too large.");
+		}
 		final byte[] payload = new byte[WRITE_PAYLOAD_LENGTH];
 		final byte[] frame   = new byte[WRITE_PAYLOAD_LENGTH + 6];
 
-		System.arraycopy(data, 0, payload, 0, data.length);
-		System.arraycopy(payload, 0, frame, 0, WRITE_PAYLOAD_LENGTH);
+		try {
+			System.arraycopy(data, 0, payload, 0, data.length);
+			System.arraycopy(payload, 0, frame, 0, WRITE_PAYLOAD_LENGTH);
 
-		final char crc = this.CRC16(payload, payload.length);
-		frame[WRITE_PAYLOAD_LENGTH] = slot.getAddress();
-		frame[WRITE_PAYLOAD_LENGTH + 1] = (byte) (crc & 0xff);
-		frame[WRITE_PAYLOAD_LENGTH + 2] = (byte) (crc >> 8);
+			final char crc = this.CRC16(payload, payload.length);
+			frame[WRITE_PAYLOAD_LENGTH] = slot.getAddress();
+			frame[WRITE_PAYLOAD_LENGTH + 1] = (byte) (crc & 0xff);
+			frame[WRITE_PAYLOAD_LENGTH + 2] = (byte) (crc >> 8);
 
-		int offset = 0;
+			int offset = 0;
+			for (int sequence = 0; offset != frame.length; sequence++) {
+				final byte[] sequenceData = new byte[REPORT_TYPE_FEATURE_DATA_SIZE];
+				System.arraycopy(frame, offset, sequenceData, 0, REPORT_TYPE_FEATURE_DATA_SIZE - 1);
+				offset += REPORT_TYPE_FEATURE_DATA_SIZE - 1;
 
-		for (int sequence = 0; offset != frame.length; sequence++) {
-			final byte[] sequenceData = new byte[REPORT_TYPE_FEATURE_DATA_SIZE];
+				boolean hasData = false;
+				for (int i = 0; i < REPORT_TYPE_FEATURE_DATA_SIZE - 1; i++) {
+					if (sequenceData[i] != 0) {
+						hasData = true;
+						break;
+					}
+				}
+				if (!hasData && sequence != 0 && offset != frame.length) continue;
+				sequenceData[REPORT_TYPE_FEATURE_DATA_SIZE - 1] = (byte) (sequence | STATUS_FLAG_WRITE);
 
-			System.arraycopy(frame, offset, sequenceData, 0, REPORT_TYPE_FEATURE_DATA_SIZE - 1);
-			offset += REPORT_TYPE_FEATURE_DATA_SIZE - 1;
-
-			boolean hasData = false;
-
-			for (int i = 0; i < REPORT_TYPE_FEATURE_DATA_SIZE - 1; i++) {
-				if (sequenceData[i] != 0) {
-					hasData = true;
-					break;
+				try {
+					this.checkCancellation();
+					this.waitForStatus(false, STATUS_FLAG_WRITE, StatusMode.CLEAR);
+					this.checkCancellation();
+					this.sendReport(sequenceData);
+				} finally {
+					Arrays.fill(sequenceData, (byte) 0);
 				}
 			}
+		} finally {
+			Arrays.fill(payload, (byte) 0);
+			Arrays.fill(frame, (byte) 0);
+		}
+	}
 
-			if (!hasData && sequence != 0 && offset != frame.length)
-				continue;
+	private void sendReport(final byte[] report) throws YubiKeyException {
+		// Reset reports must bypass command framing and readiness polling.
+		final int bytes = this.connection.controlTransfer(UsbConstants.USB_TYPE_CLASS | UsbConstants.USB_DIR_OUT | 0x1, HID_SET_REPORT, REPORT_TYPE_FEATURE, this.usbInterface.getId(), report, REPORT_TYPE_FEATURE_DATA_SIZE, YUBIKEY_OPERATION_TIMEOUT_MS);
+		if (bytes != REPORT_TYPE_FEATURE_DATA_SIZE)
+			throw new YubiKeyException("controlTransfer failed: " + bytes);
+	}
 
-			sequenceData[REPORT_TYPE_FEATURE_DATA_SIZE - 1] = (byte) (sequence | STATUS_FLAG_WRITE);
-
-			this.waitForStatus(false, STATUS_FLAG_WRITE, StatusMode.CLEAR);
-
-			//noinspection PointlessBitwiseExpression
-			final int bytes = this.connection.controlTransfer(UsbConstants.USB_TYPE_CLASS | UsbConstants.USB_DIR_OUT | 0x1, HID_SET_REPORT, REPORT_TYPE_FEATURE, 0, sequenceData, REPORT_TYPE_FEATURE_DATA_SIZE, YUBIKEY_OPERATION_TIMEOUT_MS);
-
-			if (bytes != REPORT_TYPE_FEATURE_DATA_SIZE)
-				throw new YubiKeyException("controlTransfer failed: " + bytes);
+	private void checkCancellation() throws YubiKeyException {
+		if (Thread.currentThread().isInterrupted()) {
+			this.reset();
+			throw new YubiKeyException("Key operation was cancelled.");
 		}
 	}
 }

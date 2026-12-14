@@ -1,0 +1,17 @@
+<resources>
+    <string name="storage_title" translatable="false">Storage</string>
+    <string name="storage_help" translatable="false">Manage app access and back up your saved keys.</string>
+    <string name="storage_app_lock" translatable="false">App lock</string>
+    <string name="storage_lock_now" translatable="false">Lock app now</string>
+    <string name="storage_lock_now_help" translatable="false">Require unlock before using the app again</string>
+    <string name="storage_locked" translatable="false">App is locked</string>
+    <string name="storage_phone_unlock_off" translatable="false">Off · Tap to use your phone PIN or fingerprint</string>
+    <string name="storage_recovery_password" translatable="false">Recovery password</string>
+    <string name="storage_recovery_password_help" translatable="false">Change the password used to unlock the app and restore backups</string>
+    <string name="storage_backups" translatable="false">Backup and restore</string>
+    <string name="storage_backup_help" translatable="false">Backups require the recovery password used when they were exported. Save a copy to your device or cloud drive.</string>
+    <string name="storage_export_passkeys" translatable="false">Save all new website passkeys. Legacy device-bound keys stay only on this phone.</string>
+    <string name="storage_restore_passkeys" translatable="false">Add website passkeys from a backup file</string>
+    <string name="storage_export_keepass" translatable="false">Save all KeePass keys to a backup file</string>
+    <string name="storage_restore_keepass" translatable="false">Replace KeePass keys from a backup, after confirmation</string>
+</resources>

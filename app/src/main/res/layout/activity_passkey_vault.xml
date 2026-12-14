@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:orientation="vertical"
+    android:layout_width="match_parent" android:layout_height="match_parent" android:padding="20dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/home_computer_help" android:textSize="15sp" android:paddingBottom="8dp" />
+    <EditText android:id="@+id/passkeySearch" android:layout_width="match_parent" android:layout_height="56dp"
+        android:hint="@string/passkeys_search" android:singleLine="true" android:inputType="text"
+        android:saveEnabled="false" android:importantForAutofill="no" android:textSize="16sp" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:background="@drawable/profile_card" android:padding="16dp" android:layout_marginTop="16dp">
+        <TextView android:id="@+id/passkeyOutcome" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="16sp" android:textColor="#243247" android:accessibilityLiveRegion="polite"
+            android:paddingBottom="8dp" android:visibility="gone" />
+        <Button android:id="@+id/passkeyConnectionDetails" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/passkey_connection_details" android:visibility="gone" />
+        <TextView android:id="@+id/passkeyStatus" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textSize="15sp" android:textColor="#243247" android:accessibilityLiveRegion="polite" />
+        <ProgressBar android:id="@+id/passkeyProgress" style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:indeterminate="true" android:visibility="gone" />
+        <Button android:id="@+id/passkeyEnroll" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/vault_create_short" />
+        <Button android:id="@+id/passkeyUnlock" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/vault_unlock_short" />
+        <Button android:id="@+id/passkeyStop" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/passkey_stop" android:visibility="gone" />
+    </LinearLayout>
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true" android:layout_marginTop="16dp">
+        <LinearLayout android:id="@+id/passkeyAccounts" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" />
+    </ScrollView>
+    <Button android:id="@+id/passkeyScan" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="8dp" android:text="@string/scan_qr_short" />
+</LinearLayout>

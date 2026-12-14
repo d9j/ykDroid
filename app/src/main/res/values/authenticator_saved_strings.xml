@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_saved_heading" translatable="false">Saved on this phone</string>
+    <string name="auth_saved_add" translatable="false">+ Add key</string>
+    <string name="auth_saved_intro" translatable="false">Tap a key for details.</string>
+    <string name="auth_saved_locked" translatable="false">Opening your saved keys…</string>
+    <string name="auth_saved_empty" translatable="false">No keys yet. Add your first website passkey.</string>
+    <string name="auth_saved_hmac" translatable="false">Challenge-response key</string>
+    <string name="auth_saved_details" translatable="false">Details</string>
+    <string name="auth_saved_actions" translatable="false">Actions for %1$s</string>
+    <string name="auth_saved_account" translatable="false">Account: %1$s</string>
+    <string name="auth_saved_full_id" translatable="false">Key ID\n%1$s</string>
+    <string name="auth_saved_device_bound" translatable="false">Device-bound</string>
+    <string name="auth_saved_device_bound_help" translatable="false">Private key protected by this phone’s secure hardware. It cannot be exported or restored.</string>
+    <string name="auth_saved_backupable" translatable="false">Backupable</string>
+    <string name="auth_saved_backupable_help" translatable="false">Encrypted private key can be included in a passkey backup.</string>
+    <string name="auth_saved_close" translatable="false">Close</string>
+    <string name="auth_saved_connect" translatable="false">Connect</string>
+    <string name="auth_saved_delete" translatable="false">Delete</string>
+</resources>

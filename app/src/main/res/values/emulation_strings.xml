@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="emulate_key_help" translatable="false">Choose how to connect this phone to your computer.</string>
+    <string name="emulate_key_qr_help" translatable="false">Start passkey sign-in on your computer and choose a phone or tablet. Keep Bluetooth on both devices, then scan the computer’s code.</string>
+    <string name="emulate_key_usb" translatable="false">USB cable</string>
+    <string name="emulate_key_usb_help" translatable="false">Use this phone as a USB security key. Requires root access and a compatible USB data connection.</string>
+</resources>

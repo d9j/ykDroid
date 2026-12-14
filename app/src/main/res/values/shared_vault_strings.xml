@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shared_setup_title" translatable="false">Set up ykDroid</string>
+    <string name="shared_password" translatable="false">Recovery password</string>
+    <string name="shared_password_help" translatable="false">Your recovery password protects saved keys and backup files. Use at least 6 characters when setting it up. You can use your phone PIN or fingerprint for everyday access.</string>
+    <string name="shared_migration_help" translatable="false">Enter your existing passwords once to connect your saved keys to ykDroid.</string>
+    <string name="old_passkey_password" translatable="false">Previous passkey password</string>
+    <string name="old_profile_password" translatable="false">Previous challenge-response password</string>
+    <string name="shared_password_invalid" translatable="false">Complete the required passwords. For setup, use at least 6 characters and confirm the recovery password.</string>
+    <string name="shared_unlocking" translatable="false">Unlocking ykDroid…</string>
+    <string name="shared_unlock_failed" translatable="false">Could not open your saved keys. Check the entered passwords or recover storage from a backup.</string>
+    <string name="shared_setup_button" translatable="false">Set up ykDroid</string>
+    <string name="shared_locked_help" translatable="false">Unlock ykDroid to use your saved keys.</string>
+    <string name="recovery_title" translatable="false">Recover saved keys</string>
+    <string name="recovery_help" translatable="false">Restore one type of key when saved storage cannot open. This replaces all keys of the selected type with the backup contents, including any newer items. The other type is kept. Enter your current recovery password and the password that encrypted the backup.</string>
+    <string name="recovery_passkeys" translatable="false">Passkeys (.ykp)</string>
+    <string name="recovery_profiles" translatable="false">Key profiles (.ykb)</string>
+    <string name="recovery_choose" translatable="false">Choose backup file</string>
+    <string name="recovery_no_file" translatable="false">No backup selected</string>
+    <string name="recovery_file_selected" translatable="false">Backup file selected</string>
+    <string name="recovery_replace" translatable="false">Replace selected data from backup</string>
+    <string name="recovery_back" translatable="false">Back to unlock</string>
+    <string name="recovery_required" translatable="false">Select a backup file and enter both passwords (up to 1024 characters).</string>
+    <string name="recovery_working" translatable="false">Verifying and restoring backup…</string>
+    <string name="recovery_restored" translatable="false">Backup restored. Return to unlock ykDroid. If the other type of key is also damaged, restore its backup here first.</string>
+    <string name="recovery_failed" translatable="false">Could not restore the backup. Check both passwords, the selected backup type, and file access.</string>
+    <string name="change_password_title" translatable="false">Change recovery password</string>
+    <string name="current_master_password" translatable="false">Current recovery password</string>
+    <string name="new_master_password" translatable="false">New recovery password</string>
+    <string name="change_password_help" translatable="false">Use at least 6 characters. Previously exported backups still need their original password; new exports use the new password. The app locks when you submit this change.</string>
+    <string name="change_password_invalid" translatable="false">Enter your current password, then enter and confirm a new password of 6 to 1024 characters.</string>
+    <string name="change_password_working" translatable="false">Verifying and changing password…</string>
+    <string name="change_password_saved" translatable="false">Recovery password changed. Unlock with your new password and enable phone unlock again in Storage. Export fresh backups to protect them with the new password too.</string>
+    <string name="change_password_failed" translatable="false">Password was not changed. Check your current password and try again.</string>
+    <string name="device_unlock_title" translatable="false">Unlock with phone PIN or fingerprint</string>
+    <string name="device_unlock_enable" translatable="false">Use phone PIN or fingerprint</string>
+    <string name="device_unlock_help" translatable="false">Use your phone’s screen-lock PIN, password, pattern or fingerprint for everyday access. Enter your recovery password once to enable this. Keep it for restoring backups on another device.</string>
+    <string name="device_unlock_system_help" translatable="false">Confirm your phone screen lock to open ykDroid</string>
+    <string name="device_unlock_unavailable" translatable="false">Set a screen lock on your phone to use this feature. Requires Android 11 or later.</string>
+    <string name="device_unlock_failed" translatable="false">Phone unlock did not complete. Try again, or cancel and use your recovery password. If your screen lock or recovery password changed, enable phone unlock again in Storage.</string>
+    <string name="device_unlock_fallback" translatable="false">Phone unlock was cancelled. You can try again or use your recovery password.</string>
+    <string name="device_unlock_use_password" translatable="false">Use recovery password instead</string>
+</resources>

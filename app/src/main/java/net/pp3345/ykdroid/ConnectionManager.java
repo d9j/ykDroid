@@ -25,6 +25,7 @@ import net.pp3345.ykdroid.yubikey.UsbYubiKey;
 class ConnectionManager extends BroadcastReceiver implements Application.ActivityLifecycleCallbacks {
 	private final Activity activity;
 	private       boolean  isActivityResumed;
+	private       boolean  usbReceiverRegistered;
 
 	private static final String ACTION_USB_PERMISSION_REQUEST = "net.pp3345.ykdroid.intent.action.USB_PERMISSION_REQUEST";
 
@@ -90,6 +91,7 @@ class ConnectionManager extends BroadcastReceiver implements Application.Activit
 
 	@Override
 	public void onActivityStarted(final Activity activity) {
+		if (activity != this.activity) return;
 		if (this.connectReceiver == null || (this.getSupportedConnectionMethods() & CONNECTION_METHOD_USB) == 0)
 			return;
 
@@ -97,6 +99,7 @@ class ConnectionManager extends BroadcastReceiver implements Application.Activit
 
 		this.activity.registerReceiver(this, new IntentFilter(ACTION_USB_PERMISSION_REQUEST));
 		this.activity.registerReceiver(this, new IntentFilter(UsbManager.ACTION_USB_DEVICE_ATTACHED));
+		this.usbReceiverRegistered = true;
 
 		assert usbManager != null;
 		for (final UsbDevice device : usbManager.getDeviceList().values())
@@ -105,6 +108,7 @@ class ConnectionManager extends BroadcastReceiver implements Application.Activit
 
 	@Override
 	public void onActivityResumed(final Activity activity) {
+		if (activity != this.activity) return;
 		if (this.connectReceiver == null || (this.getSupportedConnectionMethods() & CONNECTION_METHOD_NFC) == 0)
 			return;
 
@@ -136,6 +140,7 @@ class ConnectionManager extends BroadcastReceiver implements Application.Activit
 
 		this.unplugReceiver = receiver;
 		this.activity.registerReceiver(this, new IntentFilter(UsbManager.ACTION_USB_DEVICE_DETACHED));
+		this.usbReceiverRegistered = true;
 	}
 
 	private boolean isYubiKeyPlugged() {
@@ -164,7 +169,7 @@ class ConnectionManager extends BroadcastReceiver implements Application.Activit
 				break;
 			case UsbManager.ACTION_USB_DEVICE_DETACHED:
 				if (UsbYubiKey.Type.isDeviceKnown(((UsbDevice) intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)))) {
-					this.activity.unregisterReceiver(this);
+					this.unregisterUsbReceiver();
 					this.unplugReceiver.onYubiKeyUnplugged();
 					this.unplugReceiver = null;
 				}
@@ -178,7 +183,7 @@ class ConnectionManager extends BroadcastReceiver implements Application.Activit
 				}
 
 				if ((this.getSupportedConnectionMethods() & CONNECTION_METHOD_USB) != 0)
-					this.activity.unregisterReceiver(this);
+					this.unregisterUsbReceiver();
 
 				this.connectReceiver.onYubiKeyConnected(new NfcYubiKey(isoDep));
 				this.connectReceiver = null;
@@ -188,6 +193,7 @@ class ConnectionManager extends BroadcastReceiver implements Application.Activit
 
 	@Override
 	public void onActivityPaused(final Activity activity) {
+		if (activity != this.activity) return;
 		if (this.connectReceiver != null && (this.getSupportedConnectionMethods() & CONNECTION_METHOD_NFC) != 0)
 			NfcAdapter.getDefaultAdapter(this.activity).disableForegroundDispatch(this.activity);
 
@@ -196,11 +202,12 @@ class ConnectionManager extends BroadcastReceiver implements Application.Activit
 
 	@Override
 	public void onActivityStopped(final Activity activity) {
-		if (this.connectReceiver != null || this.unplugReceiver != null)
-			this.activity.unregisterReceiver(this);
+		if (activity != this.activity) return;
+		this.unregisterUsbReceiver();
 	}
 
 	private void requestPermission(final UsbDevice device) {
+		if (device == null || this.connectReceiver == null) return;
 		final UsbManager usbManager = (UsbManager) this.activity.getSystemService(Context.USB_SERVICE);
 
 		if (!UsbYubiKey.Type.isDeviceKnown(device))
@@ -208,7 +215,7 @@ class ConnectionManager extends BroadcastReceiver implements Application.Activit
 
 		assert usbManager != null;
 		if (usbManager.hasPermission(device)) {
-			this.activity.unregisterReceiver(this);
+			this.unregisterUsbReceiver();
 
 			if ((this.getSupportedConnectionMethods() & CONNECTION_METHOD_NFC) != 0 && this.isActivityResumed)
 				NfcAdapter.getDefaultAdapter(this.activity).disableForegroundDispatch(this.activity);
@@ -245,6 +252,13 @@ class ConnectionManager extends BroadcastReceiver implements Application.Activit
 
 	@Override
 	public void onActivityDestroyed(final Activity activity) {
+		if (activity != this.activity) return;
+		this.unregisterUsbReceiver();
 		this.activity.getApplication().unregisterActivityLifecycleCallbacks(this);
+	}
+
+	private void unregisterUsbReceiver() {
+		if (this.usbReceiverRegistered) this.activity.unregisterReceiver(this);
+		this.usbReceiverRegistered = false;
 	}
 }

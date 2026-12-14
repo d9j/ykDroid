@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_passkeys" translatable="false">Passkeys</string>
+    <string name="nav_profiles" translatable="false">KeePass keys</string>
+    <string name="nav_settings" translatable="false">Settings</string>
+    <string name="vault_menu" translatable="false">More actions</string>
+    <string name="passkey_import_password_help" translatable="false">Enter the password used to encrypt this backup file. Its passkeys will be added to your unlocked vault.</string>
+    <string name="passkey_unlock_for_actions" translatable="false">Create or unlock your vault first. Then use this menu to import a backup or enter a QR code.</string>
+    <string name="vault_timeout_title" translatable="false">Auto-lock after inactivity</string>
+    <string-array name="vault_timeouts" translatable="false"><item>1 minute</item><item>5 minutes</item><item>15 minutes</item><item>1 hour</item></string-array>
+    <string name="passkeys_search" translatable="false">Search passkeys</string>
+    <string name="profiles_search" translatable="false">Search KeePass keys</string>
+    <string name="vault_no_matches" translatable="false">No matching items</string>
+    <string name="passkeys_empty_title" translatable="false">Your passkeys will appear here</string>
+    <string name="passkeys_empty_help" translatable="false">On your computer, choose to create a passkey with another phone. Scan its QR code to save the passkey in this vault.</string>
+    <string name="vault_open_status" translatable="false">Unlocked · auto-lock after %1$s idle</string>
+    <string name="scan_qr_short" translatable="false">Connect to computer</string>
+    <string name="vault_advanced" translatable="false">Advanced</string>
+    <string name="vault_backups" translatable="false">Backup and restore</string>
+    <string name="vault_unlock_short" translatable="false">Unlock ykDroid</string>
+    <string name="vault_create_short" translatable="false">Set up ykDroid</string>
+    <string name="profile_open_hint" translatable="false">Tap to use with KeePass or manage a spare YubiKey</string>
+    <string name="profile_backup_required" translatable="false">Export a backup before setting up a physical key.</string>
+</resources>

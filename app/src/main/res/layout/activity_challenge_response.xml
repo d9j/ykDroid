@@ -59,12 +59,21 @@
         </LinearLayout>
     </RelativeLayout>
 
+    <Button
+        android:id="@+id/useSavedKey"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/topContainer"
+        android:layout_margin="12dp"
+        android:text="@string/use_saved_key"
+        android:textAllCaps="false"
+        android:visibility="gone" />
     <Spinner
         android:id="@+id/slotSelection"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_alignParentEnd="true"
-        android:layout_below="@+id/topContainer"
+        android:layout_below="@id/useSavedKey"
         android:layout_marginBottom="16dp"
         android:layout_marginEnd="16dp"
         android:layout_marginStart="16dp"

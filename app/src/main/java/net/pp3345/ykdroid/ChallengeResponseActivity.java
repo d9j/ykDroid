@@ -8,10 +8,12 @@ import android.os.Bundle;
 import android.util.Log;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.Spinner;
 import android.widget.TextView;
 
+import net.pp3345.ykdroid.yubikey.HmacChallenge;
 import net.pp3345.ykdroid.yubikey.Slot;
 import net.pp3345.ykdroid.yubikey.UsbYubiKey;
 
@@ -33,6 +35,8 @@ public class ChallengeResponseActivity extends Activity implements ConnectionMan
 	private Slot selectedSlot;
 	private String purpose;
 	private byte[] challenge;
+	private static final int SAVED_KEY=40;
+	private boolean usingSavedKey;
 
 	@Override
 	protected void onCreate(final Bundle savedInstanceState) {
@@ -43,13 +47,25 @@ public class ChallengeResponseActivity extends Activity implements ConnectionMan
 
 		this.requestWindowFeature(Window.FEATURE_NO_TITLE);
 		this.setContentView(R.layout.activity_challenge_response);
+		getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
 
 		this.challenge = this.getIntent().getByteArrayExtra("challenge");
-		if (this.challenge == null || this.challenge.length == 0) {
+		if (!HmacChallenge.isValid(this.challenge)) {
 			this.showError();
 			((TextView) ChallengeResponseActivity.this.findViewById(R.id.info)).setText(R.string.invalid_challenge);
 			return;
 		}
+		this.challenge=this.challenge.clone();
+		this.purpose=this.getIntent().getStringExtra("purpose");
+		final android.widget.Button saved=findViewById(R.id.useSavedKey);
+		saved.setVisibility(View.VISIBLE);
+		saved.setEnabled(getCallingPackage()!=null);
+		saved.setOnClickListener(view->{
+			if(usingSavedKey || isFinishing()) return;
+			usingSavedKey=true;
+			startActivityForResult(new Intent(this,SavedKeyResponseActivity.class)
+				.putExtra("challenge",challenge.clone()).putExtra(SavedKeyResponseActivity.CALLER,getCallingPackage()),SAVED_KEY);
+		});
 
 		switch (this.connectionManager.getSupportedConnectionMethods()) {
 			case ConnectionManager.CONNECTION_METHOD_USB | ConnectionManager.CONNECTION_METHOD_NFC:
@@ -88,6 +104,9 @@ public class ChallengeResponseActivity extends Activity implements ConnectionMan
 
 	@Override
 	public void onYubiKeyConnected(final YubiKey yubiKey) {
+		if(usingSavedKey || isFinishing() || isDestroyed()) { yubiKey.close(); return; }
+		findViewById(R.id.useSavedKey).setEnabled(false);
+		final byte[] requestChallenge=challenge.clone();
 		if (yubiKey instanceof UsbYubiKey)
 			((TextView) this.findViewById(R.id.info)).setText(R.string.press_button);
 		this.findViewById(R.id.slotSelection).setVisibility(View.GONE);
@@ -99,25 +118,31 @@ public class ChallengeResponseActivity extends Activity implements ConnectionMan
 			@Override
 			protected byte[] doInBackground(final Void... nothing) {
 				try {
-					return yubiKey.challengeResponse(ChallengeResponseActivity.this.selectedSlot, ChallengeResponseActivity.this.challenge);
+					return yubiKey.challengeResponse(ChallengeResponseActivity.this.selectedSlot, requestChallenge);
 				} catch (final Exception e) {
 					this.executionException = e;
 					return null;
+				} finally {
+					yubiKey.close();
+					java.util.Arrays.fill(requestChallenge,(byte)0);
 				}
 			}
 
 			@Override
 			protected void onPostExecute(final byte[] bytes) {
 				super.onPostExecute(bytes);
+				if(isFinishing() || isDestroyed()) { if(bytes!=null) java.util.Arrays.fill(bytes,(byte)0); return; }
 
-				if (this.executionException == null) {
+				if (this.executionException == null && bytes!=null && bytes.length==YubiKey.CHALLENGE_RESPONSE_LENGTH) {
 					ChallengeResponseActivity.this.slotPreferenceManager.setPreferredSlot(ChallengeResponseActivity.this.purpose, ChallengeResponseActivity.this.selectedSlot);
 
 					final Intent result = new Intent();
-					result.putExtra("response", bytes);
+					result.putExtra("response", bytes.clone());
 					ChallengeResponseActivity.this.setResult(RESULT_OK, result);
 					ChallengeResponseActivity.this.finish();
+					java.util.Arrays.fill(bytes,(byte)0);
 				} else {
+					if(bytes!=null) java.util.Arrays.fill(bytes,(byte)0);
 					Log.e("ykDroid", "Error during challenge-response request", this.executionException);
 
 					ChallengeResponseActivity.this.connectionManager.waitForYubiKeyUnplug(ChallengeResponseActivity.this);
@@ -162,8 +187,25 @@ public class ChallengeResponseActivity extends Activity implements ConnectionMan
 		this.findViewById(R.id.slotSelection).setVisibility(View.GONE);
 	}
 
+	@Override protected void onActivityResult(int request,int result,Intent data) {
+		super.onActivityResult(request,result,data);
+		if(request!=SAVED_KEY || !usingSavedKey) return;
+		usingSavedKey=false;
+		byte[] response=data==null?null:data.getByteArrayExtra("response");
+		try {
+			if(result==RESULT_OK && response!=null && response.length==YubiKey.CHALLENGE_RESPONSE_LENGTH) {
+				setResult(RESULT_OK,new Intent().putExtra("response",response.clone())); finish();
+			} else connectionManager.waitForYubiKey(this);
+		} finally { if(response!=null) java.util.Arrays.fill(response,(byte)0); }
+	}
+	@Override protected void onDestroy() {
+		if(challenge!=null) java.util.Arrays.fill(challenge,(byte)0);
+		super.onDestroy();
+	}
+
 	@Override
 	protected void onNewIntent(final Intent intent) {
+		super.onNewIntent(intent);
 		// This is kind of ugly but Android doesn't leave us any other choice
 		this.connectionManager.onReceive(this, intent);
 	}

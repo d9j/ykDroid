@@ -1,0 +1,14 @@
+<resources>
+    <string name="auth_settings_auto_lock" translatable="false">Auto-lock</string>
+    <string name="auth_settings_timeout_value" translatable="false">After %1$s of inactivity</string>
+    <string name="auth_settings_phone_unlock" translatable="false">Phone PIN or fingerprint</string>
+    <string name="auth_settings_phone_on" translatable="false">On · Tap to turn off</string>
+    <string name="auth_settings_phone_unavailable" translatable="false">Requires a phone screen lock on Android 11 or later</string>
+    <string name="auth_settings_physical_keys" translatable="false">Physical YubiKey</string>
+    <string name="auth_settings_physical_keys_help" translatable="false">Set up and verify KeePass keys</string>
+    <string name="auth_settings_keepass_help" translatable="false">Challenge-response on this phone</string>
+    <string name="auth_backup_export" translatable="false">Export backup</string>
+    <string name="auth_backup_restore" translatable="false">Restore backup</string>
+    <string name="auth_backup_spare_key" translatable="false">Set up a spare physical key</string>
+    <string name="auth_backup_spare_key_help" translatable="false">Use a saved KeePass key with a replacement YubiKey</string>
+</resources>

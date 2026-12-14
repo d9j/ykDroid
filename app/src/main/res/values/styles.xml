@@ -1,4 +1,14 @@
 <resources>
     <style name="AppTheme" parent="android:Theme.DeviceDefault.Light">
     </style>
+    <style name="RecoveryTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:colorAccent">#6750A4</item>
+        <item name="android:statusBarColor">#FFFBFE</item>
+        <item name="android:navigationBarColor">#FFFBFE</item>
+        <item name="android:windowBackground">#FFFBFE</item>
+        <item name="android:textColorPrimary">#1D1B20</item>
+        <item name="android:textColorSecondary">#625D69</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
 </resources>

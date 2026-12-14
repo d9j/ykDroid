@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_access_title" translatable="false">Unlock ykDroid</string>
+    <string name="app_access_setup_title" translatable="false">Set up ykDroid</string>
+    <string name="app_access_phone_help" translatable="false">Confirm your phone PIN or fingerprint to use your saved keys. Set the auto-lock time in Storage.</string>
+    <string name="app_access_password_help" translatable="false">Enter your recovery password to use your saved keys. Set the auto-lock time in Storage.</string>
+    <string name="app_access_setup_help" translatable="false">Choose a recovery password of at least 6 characters to protect your saved keys and backups. Enable phone PIN or fingerprint for everyday access.</string>
+    <string name="app_access_unlock" translatable="false">Unlock</string>
+    <string name="app_access_setup" translatable="false">Set up</string>
+    <string name="app_access_restore" translatable="false">Restore from backup</string>
+    <string name="app_access_close" translatable="false">Close app</string>
+</resources>

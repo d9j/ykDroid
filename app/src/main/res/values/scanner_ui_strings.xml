@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="scanner_title" translatable="false">Scan QR code</string>
+    <string name="scanner_allow_camera" translatable="false">Allow camera access</string>
+    <string name="scanner_open_settings" translatable="false">Open app settings</string>
+    <string name="scanner_retry_camera" translatable="false">Retry camera</string>
+    <string name="scanner_camera_failed" translatable="false">Could not open the camera. Retry, or go back to enter the QR contents.</string>
+</resources>

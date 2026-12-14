@@ -11,6 +11,7 @@ public class ResponseApdu {
 	}
 
 	public boolean isSuccess() {
-		return this.response[this.response.length - 2] == (byte) 0x90 && this.response[this.response.length - 1] == (byte) 0x00;
+		return this.response != null && this.response.length >= 2 &&
+				this.response[this.response.length - 2] == (byte) 0x90 && this.response[this.response.length - 1] == (byte) 0x00;
 	}
 }

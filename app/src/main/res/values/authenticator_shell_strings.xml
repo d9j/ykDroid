@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_navigation" translatable="false">Open navigation</string>
+    <string name="auth_row_summary" translatable="false">%1$s\n%2$s</string>
+    <string name="auth_this_phone" translatable="false">This phone</string>
+    <string name="auth_phone_description" translatable="false">Your phone security key</string>
+    <string name="auth_applications" translatable="false">Applications</string>
+    <string name="auth_passkeys_help" translatable="false">View accounts, dates and saved-key details</string>
+</resources>

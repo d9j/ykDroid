@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_key_action" translatable="false">Add key</string>
+    <string name="add_key_help" translatable="false">Choose how to add a website key, create a challenge-response key, or restore a backup.</string>
+    <string name="add_key_close" translatable="false">Close</string>
+    <string name="add_key_qr" translatable="false">Scan QR code</string>
+    <string name="add_key_qr_help" translatable="false">Add a website passkey or sign in. On your computer, choose a phone or tablet. Keep Bluetooth on both devices.</string>
+    <string name="add_key_qr_unavailable" translatable="false">Requires Android 13 or newer</string>
+    <string name="add_key_usb_help" translatable="false">Connect by USB, start emulation, then choose Add or Save security key on your computer.</string>
+    <string name="add_key_create" translatable="false">Create challenge-response key</string>
+    <string name="add_key_create_help" translatable="false">Save a new key for compatible KeePass apps</string>
+    <string name="add_key_restore" translatable="false">Restore backup</string>
+    <string name="add_key_restore_help" translatable="false">Import saved passkeys or challenge-response keys</string>
+</resources>

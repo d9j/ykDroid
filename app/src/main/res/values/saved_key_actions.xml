@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="saved_created_at" translatable="false">Created: %1$s</string>
+    <string name="saved_last_used_at" translatable="false">Last used: %1$s</string>
+    <string name="saved_never_used" translatable="false">Never</string>
+    <string name="saved_date_unknown" translatable="false">Unknown</string>
+    <string name="saved_delete" translatable="false">Delete passkey</string>
+    <string name="saved_delete_title" translatable="false">Delete this passkey?</string>
+    <string name="saved_delete_confirm" translatable="false">%1$s\n%2$s\nKey ID: %3$s…\n\nThis removes this passkey from your phone. You will need another sign-in method or a backup to use it again. Existing backup files and the website’s account settings are unchanged.</string>
+    <string name="saved_deleting" translatable="false">Deleting passkey…</string>
+    <string name="saved_deleted" translatable="false">Passkey deleted from this phone.</string>
+    <string name="saved_delete_failed" translatable="false">Could not delete the passkey. Unlock the vault and try again.</string>
+</resources>

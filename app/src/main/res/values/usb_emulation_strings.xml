@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="usb_emulation_title" translatable="false">USB security key</string>
+    <string name="usb_emulation_help" translatable="false">Use saved passkeys over USB. New passkeys can be included in an encrypted backup and restored on another phone.</string>
+    <string name="usb_emulation_steps" translatable="false">1. Connect this phone to your computer with a USB cable.\n2. Tap Start USB emulation and approve the phone\u2019s root permission prompt.\n3. On your computer, choose a USB security key when signing in or adding a passkey.\n4. Check and approve each request on this phone.\n\nKeep ykDroid open. Stop disconnects the security key and restores the previous USB connection.</string>
+    <string name="usb_emulation_idle" translatable="false">USB emulation is stopped.</string>
+    <string name="usb_emulation_start" translatable="false">Start USB emulation</string>
+    <string name="usb_emulation_stop" translatable="false">Stop USB emulation</string>
+    <string name="usb_emulation_starting" translatable="false">Starting USB emulation\u2026 Approve root access on your phone if prompted.</string>
+    <string name="usb_emulation_ready" translatable="false">USB emulation started. Waiting for a request from your computer.</string>
+    <string name="usb_emulation_host_detected" translatable="false">Your computer is communicating with this security key. Start sign-in or passkey registration on your computer.</string>
+    <string name="usb_emulation_waiting_approval" translatable="false">Waiting for your approval.</string>
+    <string name="usb_emulation_created" translatable="false">Passkey created. Response sent to your computer.</string>
+    <string name="usb_emulation_signed_in" translatable="false">Sign-in response sent to your computer.</string>
+    <string name="usb_emulation_stopped" translatable="false">USB emulation stopped.</string>
+    <string name="usb_emulation_start_failed" translatable="false">USB emulation could not start. Root access and compatible phone USB support are required. Check your root permission prompt, then try again.</string>
+    <string name="usb_emulation_connection_failed" translatable="false">USB connection ended. Tap Start USB emulation to reconnect.</string>
+    <string name="usb_emulation_restore_failed" translatable="false">The previous USB setup could not be restored. Restart this phone to reset its USB connection.</string>
+    <string name="usb_emulation_background_stopped" translatable="false">USB emulation stopped when ykDroid left the screen.</string>
+    <string name="usb_emulation_timeout" translatable="false">USB emulation timed out. Tap Start USB emulation to reconnect.</string>
+    <string name="usb_emulation_locked" translatable="false">USB emulation stopped because ykDroid locked.</string>
+</resources>

@@ -1,0 +1,37 @@
+<resources>
+    <string name="nav_use_key" translatable="false">Home</string>
+    <string name="nav_saved_keys" translatable="false">Saved keys</string>
+    <string name="back_to_previous" translatable="false">Back</string>
+    <string name="home_use_key" translatable="false">Emulate YubiKey</string>
+    <string name="home_use_key_help" translatable="false">Use this phone as a security key. Choose how to connect to your computer.</string>
+    <string name="home_computer_title" translatable="false">Sign in on a computer</string>
+    <string name="home_computer_help" translatable="false">When Windows asks for a passkey, choose “iPhone, iPad, or Android device”. This app scans that code so you can approve sign-in on your phone.</string>
+    <string name="home_computer_action" translatable="false">Connect to computer</string>
+    <string name="home_keepass_title" translatable="false">Unlock KeePass on this phone</string>
+    <string name="home_keepass_action" translatable="false">How to use with KeePass</string>
+    <string name="home_keepass_steps" translatable="false">1. Create or restore the matching KeePass key in Saved keys. For a new database, use the same saved key during setup and every unlock.\n\n2. In a compatible Android KeePass app, choose YubiKey challenge-response and ykDroid.\n\n3. Tap “Use a saved key on this phone”, select the key and confirm your phone screen lock.\n\nYou can still plug in or tap a physical YubiKey instead. Desktop KeePass USB/Bluetooth emulation is not available in this app.</string>
+    <string name="saved_search" translatable="false">Search saved keys</string>
+    <string name="add_website_key" translatable="false">Add a website passkey</string>
+    <string name="saved_type_passkey" translatable="false">Website passkeys</string>
+    <string name="saved_type_hmac" translatable="false">KeePass keys</string>
+    <string name="saved_hmac_detail" translatable="false">Use with Android KeePass or set up a spare YubiKey</string>
+    <string name="saved_empty" translatable="false">No saved keys yet. Add a key or restore your backup.</string>
+    <string name="passkey_connect_steps" translatable="false">1. Start passkey sign-in on the website on your computer.\n\n2. In Windows Security, choose “iPhone, iPad, or Android device”. A browser may call this “Use a phone or tablet” or “Use another device”.\n\n3. Keep both devices online, with Bluetooth on, and scan the computer’s QR code.\n\n4. Check the website and account on this phone, then approve.\n\nThe QR code connects the devices for this request. It does not contain a backup of your keys.</string>
+    <string name="passkey_create_steps" translatable="false">1. Open the website’s account security settings on your computer.\n\n2. Choose to add a passkey. In Windows Security, select “iPhone, iPad, or Android device”.\n\n3. Keep both devices online, with Bluetooth on. Scan the computer’s QR code and approve on this phone.\n\nThe new passkey will appear in Saved keys. Save a backup afterward.</string>
+    <string name="scan_computer_code" translatable="false">Scan computer’s code</string>
+    <string name="backup_hardware_help" translatable="false">For a spare physical YubiKey, open a saved KeePass key and choose Set up a key. This writes a secret already saved in the app; it does not read secrets from an existing YubiKey.</string>
+    <string name="create_hmac_help" translatable="false">Save a new key on this phone for Android KeePass. You can also write it to a spare physical YubiKey. This creates a new key; an existing database needs the same key used during its setup.</string>
+    <string name="physical_key_options" translatable="false">Physical key options · slot 2 by default</string>
+    <string name="use_saved_key" translatable="false">Use a saved key on this phone</string>
+    <string name="saved_use_hmac" translatable="false">Use with KeePass</string>
+    <string name="saved_request_title" translatable="false">Use a saved KeePass key</string>
+    <string name="saved_request_unlock" translatable="false">Unlock your saved keys to choose one for this request.</string>
+    <string name="saved_request_caller" translatable="false">Request from: %1$s</string>
+    <string name="saved_request_help" translatable="false">Approve only a database request you started in this app. Your key secret stays in ykDroid; only the challenge response is returned.</string>
+    <string name="saved_request_choose" translatable="false">Choose the key used to set up this database:</string>
+    <string name="saved_request_empty" translatable="false">No saved KeePass keys. Cancel, then create or restore the matching key in Saved keys.</string>
+    <string name="saved_request_approve" translatable="false">Approve KeePass key use</string>
+    <string name="saved_request_system_help" translatable="false">Confirm to answer the database request with your selected key</string>
+    <string name="saved_request_failed" translatable="false">Could not answer this request. Unlock the vault and try again.</string>
+    <string name="additional_tools" translatable="false">Additional tools</string>
+</resources>

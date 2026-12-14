@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="recovery_brand" translatable="false">ykDroid · KEY RECOVERY</string>
+    <string name="vault_unlocked" translatable="false">Key profiles unlocked.</string>
+    <string name="vault_export_first" translatable="false">Key saved on this phone. Save a backup before writing it to a physical YubiKey.</string>
+    <string name="vault_unlock_first" translatable="false">Unlock your backups, then open this profile again.</string>
+    <string name="vault_read_failed" translatable="false">Could not read the saved vault. Try importing your exported backup.</string>
+    <string name="lock_backups" translatable="false">Lock vault now</string>
+    <string name="create_profile" translatable="false">Create a KeePass key</string>
+    <string name="export_backup" translatable="false">Export encrypted backup</string>
+    <string name="import_backup" translatable="false">Import encrypted backup</string>
+    <string name="continue_import" translatable="false">Choose backup</string>
+    <string name="import_replace_help" translatable="false">Import replaces the recovery profiles saved on this phone. Export your current profiles first if you need to keep them. Physical keys are unaffected.</string>
+    <string name="profile_name" translatable="false">Key name (for example, Personal database)</string>
+    <string name="profile_name_required" translatable="false">Enter a name with 1–128 characters.</string>
+    <string name="profile_summary" translatable="false">%1$s · Slot %2$d</string>
+    <string name="profile_details" translatable="false">Slot %1$d · %2$s</string>
+    <string name="touch_on" translatable="false">USB touch required</string>
+    <string name="touch_off" translatable="false">USB touch optional</string>
+    <string name="require_touch" translatable="false">Require button touch over USB</string>
+    <string-array name="setup_slots" translatable="false"><item>Slot 1</item><item>Slot 2 (recommended)</item></string-array>
+    <string name="backup_password" translatable="false">Backup password</string>
+    <string name="confirm_password" translatable="false">Confirm password</string>
+    <string name="password_import_help" translatable="false">Enter the password used to encrypt this backup. The file is checked before replacing your local profiles.</string>
+    <string name="password_required" translatable="false">Enter your backup password.</string>
+    <string name="backup_error_title" translatable="false">Backup could not be completed</string>
+    <string name="backup_failed" translatable="false">Could not complete this operation. Your existing encrypted vault is preserved.</string>
+    <string name="backup_invalid_document" translatable="false">Choose a backup using the Android file picker.</string>
+    <string name="backup_exported_title" translatable="false">Backup exported</string>
+    <string name="backup_exported" translatable="false">Your encrypted recovery file has been saved. Keep it with your recovery records and remember its password. You can now set up a key.</string>
+    <string name="backup_imported_title" translatable="false">Backup restored</string>
+    <string name="backup_imported" translatable="false">Your recovery profiles are ready. Choose a profile to set up an empty slot on a replacement key, or verify an existing copy.</string>
+    <string name="configure_key" translatable="false">Set up a key</string>
+    <string name="verify_key" translatable="false">Verify a key</string>
+    <string name="back_to_profiles" translatable="false">Back to profiles</string>
+    <string name="retry_connection" translatable="false">Retry connection</string>
+    <string name="setup_connect_key" translatable="false">Connect an OTP-capable YubiKey by USB, or hold an NFC YubiKey against your phone.</string>
+    <string name="setup_empty_slots_only" translatable="false">Setup programs empty slots only. Existing credentials are preserved. Security Key models that support only FIDO cannot use these profiles.</string>
+    <string name="setup_working" translatable="false">Checking your key… Keep an NFC key against the phone. Over USB, touch the key whenever it flashes until verification finishes.</string>
+    <string name="setup_configured" translatable="false">Key set up and verified. It matches this recovery profile. You can use the same backup to set up another key.</string>
+    <string name="setup_verified" translatable="false">Key verified. Its responses match this recovery profile.</string>
+    <string name="setup_mismatch" translatable="false">This key does not match the profile. Check the key and selected slot.</string>
+    <string name="setup_slot_occupied" translatable="false">This slot already contains a credential. Use a new key or an empty slot. No changes were made.</string>
+    <string name="setup_failed" translatable="false">Could not finish setup or verification. Your recovery profile is saved. Verify the key again before retrying setup: programming may already have succeeded. Check that OTP is enabled and the key stays connected.</string>
+    <string name="setup_permission_denied" translatable="false">USB access was not granted. Retry and allow access, or use NFC.</string>
+    <string name="setup_connection_failed" translatable="false">Could not open the USB key. Reconnect it and retry.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hmac_delete" translatable="false">Delete key</string>
+    <string name="hmac_delete_title" translatable="false">Delete this challenge-response key?</string>
+    <string name="hmac_delete_confirm" translatable="false">Remove “%1$s” (slot %2$d) from this phone?\n\nThis removes its local challenge-response secret. Physical YubiKeys and exported backups are unchanged.</string>
+    <string name="hmac_deleting" translatable="false">Deleting challenge-response key…</string>
+    <string name="hmac_deleted" translatable="false">Challenge-response key deleted.</string>
+    <string name="hmac_delete_failed" translatable="false">Could not delete the challenge-response key. Unlock the vault and try again.</string>
+</resources>
