@@ -16,6 +16,10 @@ final class AddKeySheet {
         boolean nfcAvailable = activity.getPackageManager()
                 .hasSystemFeature(PackageManager.FEATURE_NFC_HOST_CARD_EMULATION);
         return KeyMethodSheet.show(activity, R.string.add_key_action, R.string.add_key_help,
+                new KeyMethodSheet.Method(R.string.emulate_key_wireless_usb,
+                        R.string.add_key_wireless_usb_help,
+                        R.drawable.vault_ic_wireless, true,
+                        () -> activity.startActivity(new Intent(activity, WirelessUsbActivity.class))),
                 new KeyMethodSheet.Method(R.string.emulate_key_usb,
                         usbAvailable ? R.string.add_key_usb_help : R.string.usb_emulation_android8,
                         R.drawable.vault_ic_usb, usbAvailable,

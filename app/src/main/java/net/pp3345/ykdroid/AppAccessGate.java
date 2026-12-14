@@ -18,6 +18,7 @@ final class AppAccessGate {
             case "PasskeyActivity":
             case "PasskeyQrActivity":
             case "UsbEmulationActivity":
+            case "WirelessUsbActivity":
             case "NfcEmulationActivity":
             case "KeyManagerActivity":
             case "KeyOperationActivity":

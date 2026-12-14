@@ -31,6 +31,7 @@ public final class YkDroidApplication extends Application implements Application
 	private SharedVault shared;
 	private DeviceUnlockStore deviceUnlock;
 	private NfcEmulationSession nfcEmulation;
+	private WirelessUsbSession wirelessUsb;
 	private VaultTimeout timeout;
 	private volatile long generation;
 	private volatile boolean passkeysOpen;
@@ -51,6 +52,7 @@ public final class YkDroidApplication extends Application implements Application
 		passkeys = new PasskeyVault(getNoBackupFilesDir(), hardwareCredentials);
 		deviceUnlock = new DeviceUnlockStore(this);
 		nfcEmulation = new NfcEmulationSession(this);
+		wirelessUsb = new WirelessUsbSession(this);
 		passkeysExist = passkeys.exists();
 		final KeyVaultStore profileStore = new KeyVaultStore(this);
 		shared = new SharedVault(new MasterPasswordStore(getNoBackupFilesDir()), passkeys, new SharedVault.ProfileStore() {
@@ -65,6 +67,7 @@ public final class YkDroidApplication extends Application implements Application
 	SharedVault sharedVault() { return shared; }
 	DeviceUnlockStore deviceUnlock() { return deviceUnlock; }
 	public NfcEmulationSession nfcEmulation() { return nfcEmulation; }
+	public WirelessUsbSession wirelessUsb() { return wirelessUsb; }
 	boolean hasSharedVault() { return shared.exists(); }
 	boolean vaultOpen() { return passkeysOpen && shared.isUnlocked(); }
 	ExecutorService vaultWorker() { return vaultWorker; }
@@ -107,6 +110,7 @@ public final class YkDroidApplication extends Application implements Application
 	void lockVaults() {
 		generation++; shared.invalidate(); passkeysOpen = false; timeout.lock(); handler.removeCallbacks(expire);
 		if (nfcEmulation != null) nfcEmulation.disarm();
+		if (wirelessUsb != null && wirelessUsb.isActive()) wirelessUsb.stop(R.string.wireless_usb_locked);
 		VaultSession.lock();
 		// Do not wait on a PBKDF2 operation from the main thread.
 		vaultWorker.execute(() -> shared.lock());

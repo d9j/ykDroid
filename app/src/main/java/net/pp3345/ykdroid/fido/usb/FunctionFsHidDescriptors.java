@@ -8,7 +8,7 @@ import java.nio.charset.StandardCharsets;
  * Enables full userspace EP0 control handling (including 8-byte YubiKey OTP Feature Reports
  * and a kernel-independent FIDO2 CTAPHID fallback when CONFIG_USB_CONFIGFS_F_HID is absent).
  */
-final class FunctionFsHidDescriptors {
+public final class FunctionFsHidDescriptors {
 	static final int FUNCTIONFS_DESCRIPTORS_MAGIC_V2 = 3;
 	static final int FUNCTIONFS_STRINGS_MAGIC = 2;
 	static final int FUNCTIONFS_HAS_FS_DESC = 1;
@@ -66,6 +66,14 @@ final class FunctionFsHidDescriptors {
 			0x09, 0x03, 0x75, 0x08, (byte) 0x95, 0x08, (byte) 0xb1, 0x02,
 			(byte) 0xc0
 	};
+
+	public static byte[] fidoReportDescriptor() {
+		return FIDO_REPORT_DESCRIPTOR.clone();
+	}
+
+	public static byte[] otpReportDescriptor() {
+		return OTP_REPORT_DESCRIPTOR.clone();
+	}
 
 	private FunctionFsHidDescriptors() { }
 

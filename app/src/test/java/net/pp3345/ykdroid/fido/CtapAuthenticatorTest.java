@@ -241,6 +241,40 @@ public class CtapAuthenticatorTest {
         assertTrue(vault.listCredentials().isEmpty());
     }
 
+    @Test public void deviceBoundUsbModeCreatesHardwareBackedKeyWithBackupEligibleZero() throws Exception {
+        HardwareFake fake = new HardwareFake();
+        PasskeyVault hwVault = new PasskeyVault(directory.newFolder(), fake);
+        hwVault.enroll("a secure password".toCharArray());
+        CtapAuthenticator usbAuth = new CtapAuthenticator(hwVault, fake, Collections.singletonList("usb"), true);
+
+        byte[] mkCmd = create("example.com", "alice", true);
+        Map<?, ?> mkResp = response(usbAuth.handle(mkCmd, CtapAuthenticator.Approval.afterSystemDeviceAuthentication(mkCmd)));
+        byte[] authData = (byte[]) mkResp.get(2L);
+        int flags = authData[32] & 0xff;
+        assertEquals("UP+UV+AT set, BE=0, BS=0", 0x01 | 0x04 | 0x40, flags);
+        assertEquals(0, flags & 0x08); // BE=0 (single-device hardware key)
+        assertEquals(0, flags & 0x10); // BS=0
+
+        PasskeyCredential stored = hwVault.listCredentials().get(0);
+        assertTrue(stored.isDeviceBound());
+        assertFalse(stored.isBackupEligible());
+        assertFalse(stored.isBackedUp());
+
+        byte[] gaCmd = assertion("example.com", stored.getCredentialId());
+        Map<?, ?> gaResp = response(usbAuth.handle(gaCmd, CtapAuthenticator.Approval.afterSystemDeviceAuthentication(gaCmd)));
+        byte[] gaAuthData = (byte[]) gaResp.get(2L);
+        int gaFlags = gaAuthData[32] & 0xff;
+        assertEquals("UP+UV set, BE=0, BS=0", 0x01 | 0x04, gaFlags);
+        byte[] sig = (byte[]) gaResp.get(3L);
+        byte[] signed = Arrays.copyOf(gaAuthData, gaAuthData.length + clientHash.length);
+        System.arraycopy(clientHash, 0, signed, gaAuthData.length, clientHash.length);
+        Map<?, ?> cose = (Map<?, ?>) Cbor.decode(Arrays.copyOfRange(authData, 55 + stored.getCredentialId().length, authData.length));
+        Signature verifier = Signature.getInstance("SHA256withECDSA");
+        verifier.initVerify(publicKey((byte[]) cose.get(-2L), (byte[]) cose.get(-3L)));
+        verifier.update(signed);
+        assertTrue(verifier.verify(sig));
+    }
+
     private byte[] approved(byte[] command) { return authenticator.handle(command,CtapAuthenticator.Approval.afterSystemDeviceAuthentication(command)); }
     private byte[] create(String rp,String name,boolean resident) throws Exception { return command(1,createParameters(rp,name,resident)); }
     private Map<Object,Object> createParameters(String rp,String name,boolean resident) { return map(1L,clientHash,2L,map("id",rp),
@@ -274,6 +308,12 @@ public class CtapAuthenticatorTest {
                     4L,userName.getBytes(java.nio.charset.StandardCharsets.UTF_8),5L,id,6L,new byte[0],
                     7L,coordinate(key.getW().getAffineX()),8L,coordinate(key.getW().getAffineY()),
                     9L,true,10L,false,11L,1L,12L,0L,13L,true,14L,alias),false);
+        }
+        @Override public CreatedKey create() throws GeneralSecurityException {
+            KeyPairGenerator generator=KeyPairGenerator.getInstance("EC");generator.initialize(new ECGenParameterSpec("secp256r1"));
+            KeyPair pair=generator.generateKeyPair();String alias=String.format(java.util.Locale.ROOT,"ykdroid.fido.%032x",++sequence);
+            keys.put(alias,pair);ECPublicKey key=(ECPublicKey)pair.getPublic();
+            return new CreatedKey(alias,coordinate(key.getW().getAffineX()),coordinate(key.getW().getAffineY()));
         }
         @Override public byte[] sign(String alias,byte[] message) throws GeneralSecurityException {
             KeyPair pair=keys.get(alias);if(pair==null)throw new GeneralSecurityException("missing key");

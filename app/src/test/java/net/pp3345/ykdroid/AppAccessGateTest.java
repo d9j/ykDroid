@@ -6,8 +6,8 @@ import static org.junit.Assert.*;
 public final class AppAccessGateTest {
     @Test public void lockedAppScreensRequireEntryAuthentication() {
         String[] screens = {"HomeActivity", "SavedKeysActivity", "VaultSettingsActivity", "BackupCenterActivity",
-                "PasskeyActivity", "PasskeyQrActivity", "UsbEmulationActivity", "NfcEmulationActivity",
-                "KeyManagerActivity", "KeyOperationActivity"};
+                "PasskeyActivity", "PasskeyQrActivity", "UsbEmulationActivity", "WirelessUsbActivity",
+                "NfcEmulationActivity", "KeyManagerActivity", "KeyOperationActivity"};
         for (String screen : screens) {
             AppAccessGate gate = new AppAccessGate();
             assertTrue(screen, gate.request(screen, false, 1));

@@ -47,7 +47,7 @@ public final class NfcEmulationSession {
 		final long vaultGen = VaultSession.generation();
 		final PasskeyVault vault = application.passkeys();
 		final CtapAuthenticator auth = new CtapAuthenticator(
-				vault, application.hardwareCredentials(), Collections.singletonList("nfc"));
+				vault, application.hardwareCredentials(), Collections.singletonList("nfc"), true);
 		final YubiOtpEmulator otp = new YubiOtpEmulator(new YubiOtpEmulator.SlotProvider() {
 			@Override public boolean isConfigured(final int slot) {
 				synchronized (NfcEmulationSession.this) {

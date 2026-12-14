@@ -75,6 +75,25 @@ public final class PasskeyCredential {
         } finally { Arrays.fill(encoded, (byte) 0); }
     }
 
+    static PasskeyCredential createDeviceBound(String rpId, String userName, String displayName, byte[] userId,
+            boolean resident, HardwareCredentialProvider hardware) throws GeneralSecurityException, IOException {
+        if (hardware == null) throw new GeneralSecurityException("Hardware key storage is unavailable.");
+        HardwareCredentialProvider.CreatedKey created = hardware.create();
+        boolean ok = false;
+        try {
+            byte[] id = new byte[32];
+            new SecureRandom().nextBytes(id);
+            PasskeyCredential cred = new PasskeyCredential(rpId, userName, displayName, userId, id, new byte[0],
+                    created.publicX, created.publicY, resident, false, System.currentTimeMillis(), 0, created.alias);
+            ok = true;
+            return cred;
+        } finally {
+            if (!ok) {
+                try { hardware.delete(created.alias); } catch (IOException | GeneralSecurityException ignored) { }
+            }
+        }
+    }
+
     public String getRpId() { return rpId; }
     public String getUserName() { return userName; }
     public String getDisplayName() { return displayName; }

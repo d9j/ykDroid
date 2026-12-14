@@ -35,22 +35,29 @@ public final class CtapAuthenticator {
     private final PasskeyVault vault;
     private final HardwareCredentialProvider hardware;
     private final List<String> transports;
+    private final boolean deviceBound;
     private List<PasskeyCredential> pending = Collections.emptyList();
     private Request pendingRequest;
     private long pendingDeadline;
 
-    public CtapAuthenticator(PasskeyVault vault) { this(vault, null, null); }
+    public CtapAuthenticator(PasskeyVault vault) { this(vault, null, null, false); }
 
     public CtapAuthenticator(PasskeyVault vault, HardwareCredentialProvider hardware) {
-        this(vault, hardware, null);
+        this(vault, hardware, null, false);
     }
 
     public CtapAuthenticator(PasskeyVault vault, HardwareCredentialProvider hardware, List<String> transports) {
+        this(vault, hardware, transports, false);
+    }
+
+    public CtapAuthenticator(PasskeyVault vault, HardwareCredentialProvider hardware,
+                             List<String> transports, boolean deviceBound) {
         if (vault == null) throw new IllegalArgumentException("Missing authenticator storage.");
         this.vault = vault;
         this.hardware = hardware;
         this.transports = transports == null || transports.isEmpty()
                 ? null : Collections.unmodifiableList(new ArrayList<>(transports));
+        this.deviceBound = deviceBound;
     }
 
     /** CBOR only, for the hybrid post-handshake getInfo field and CTAP2 authenticatorGetInfo. */
@@ -116,8 +123,11 @@ public final class CtapAuthenticator {
                     MessageDigest.isEqual(credential.getUserId(), request.userId)) replaces = true;
         }
         if (existing.size() >= PasskeyVault.MAX_CREDENTIALS && !replaces) throw new CtapError(0x28);
-        PasskeyCredential credential = PasskeyCredential.create(request.rpId, request.userName,
-                request.displayName, request.userId, request.resident);
+        PasskeyCredential credential = (deviceBound && hardware != null)
+                ? PasskeyCredential.createDeviceBound(request.rpId, request.userName,
+                        request.displayName, request.userId, request.resident, hardware)
+                : PasskeyCredential.create(request.rpId, request.userName,
+                        request.displayName, request.userId, request.resident);
         boolean committed = false;
         try {
             byte[] authData = authenticatorData(request.rpId, credential, true);
@@ -126,7 +136,13 @@ public final class CtapAuthenticator {
             vault.add(credential); committed = true;
             return success(encoded);
         } finally {
-            if (!committed) credential.destroy();
+            if (!committed) {
+                if (credential.isDeviceBound() && hardware != null) {
+                    try { hardware.delete(credential.getHardwareAlias()); }
+                    catch (IOException | GeneralSecurityException ignored) { }
+                }
+                credential.destroy();
+            }
         }
     }
 

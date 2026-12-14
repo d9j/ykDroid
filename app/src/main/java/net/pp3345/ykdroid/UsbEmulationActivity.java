@@ -94,7 +94,7 @@ public final class UsbEmulationActivity extends Activity implements YkDroidAppli
                 HardwareCredentialProvider hardware, YubiOtpEmulator.SlotProvider otpProvider) {
             this.appGeneration = appGeneration;
             this.vaultGeneration = vaultGeneration;
-            authenticator = new CtapAuthenticator(vault, hardware, Collections.singletonList("usb"));
+            authenticator = new CtapAuthenticator(vault, hardware, Collections.singletonList("usb"), true);
             otpEmulator = new YubiOtpEmulator(otpProvider);
         }
     }
